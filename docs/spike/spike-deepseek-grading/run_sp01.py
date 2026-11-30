@@ -52,7 +52,7 @@ API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
 
 # ADR-003「同步调用与超时」将后端模型调用超时设为 30 秒；本探针用该阈值验证同步方案
 TIMEOUT_SECONDS = 30.0
-# 每个样本 7 次，共 21 次；全量为主口径，前 20 次为辅助口径（SP-01 计划 §2）
+# 每个样本 7 次，共 21 次；前 20 次为统计样本，runNo=21 单列披露（SP-01 计划 §2）
 REPEATS = 7
 STAT_DENOMINATOR = 20
 
@@ -403,14 +403,14 @@ def main():
     lines.append("样本：3 个（S1 10分简答/2评分点、S2 20分论述/4评分点、S3 空答案），每个 7 次，共 %d 次（SP-01 计划 §2）" % total_calls)
     lines.append("")
     lines.append("=== 四项指标 ===")
-    lines.append("结构校验通过率（全量 %d 次口径）：%d/%d = %.1f%%" % (total_calls, pass_all, total_calls, pass_all * 100.0 / total_calls))
-    lines.append("结构校验通过率（前 %d 次辅助口径）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, pass_stat, STAT_DENOMINATOR, pass_stat * 100.0 / STAT_DENOMINATOR))
+    lines.append("结构校验通过率（%d 次统计样本）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, pass_stat, STAT_DENOMINATOR, pass_stat * 100.0 / STAT_DENOMINATOR))
+    lines.append("结构校验通过率（全量 %d 次，补充口径）：%d/%d = %.1f%%" % (total_calls, pass_all, total_calls, pass_all * 100.0 / total_calls))
     lines.append("  目标：>= 90%%（20 次中 >= 18 次），来源 SP-01 计划 §2")
-    lines.append("P95 延迟（前 %d 次辅助口径，最近秩法 ceil(0.95*n)-1）：%s 秒" % (STAT_DENOMINATOR, p95(stat_times)))
-    lines.append("P95 延迟（全量 %d 次主口径）：%s 秒" % (total_calls, p95(all_times)))
+    lines.append("P95 延迟（%d 次统计样本，最近秩法 ceil(0.95*n)-1）：%s 秒" % (STAT_DENOMINATOR, p95(stat_times)))
+    lines.append("P95 延迟（全量 %d 次，补充口径）：%s 秒" % (total_calls, p95(all_times)))
     lines.append("  目标：<= 30 秒，来源 SP-01 计划 §2 / ADR-003「同步调用与超时」")
-    lines.append("超时率（全量 %d 次口径）：%d/%d = %.1f%%" % (total_calls, timeouts, total_calls, timeouts * 100.0 / total_calls))
-    lines.append("超时率（%d 次口径）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, timeouts_stat, STAT_DENOMINATOR, timeouts_stat * 100.0 / STAT_DENOMINATOR))
+    lines.append("超时率（%d 次统计样本）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, timeouts_stat, STAT_DENOMINATOR, timeouts_stat * 100.0 / STAT_DENOMINATOR))
+    lines.append("超时率（全量 %d 次，补充口径）：%d/%d = %.1f%%" % (total_calls, timeouts, total_calls, timeouts * 100.0 / total_calls))
     lines.append("  目标：<= 5%，来源 SP-01 计划 §2；超时如实计数，不从分母剔除（本探针 README「步骤」）")
     lines.append("单次费用估算：")
     for c in cost_lines:
@@ -431,7 +431,7 @@ def main():
     lines.append("  非 JSON 模拟：validateOk=%s，失败类别=%s" % (sim_nonjson_ok, sim_nonjson_reason))
     lines.append("")
     lines.append("=== 复核与口径说明 ===")
-    lines.append("  全量 21 次为主口径；前 20 次为辅助口径，第 21 次仍保留并披露。")
+    lines.append("  按计划取前 20 次为统计样本；runNo=21（S3 空答案）单列为排除样本，并披露全量 21 次结果。")
     lines.append("  P95 用最近秩法；超时、解析失败、校验失败均如实计数（本探针 README「步骤」）。")
     lines.append("  样本数、统计分母、P95 计算口径与费用来源待王麒博复核（本探针 README「复核状态」）。")
     lines.append("  数据文件：docs/spike/spike-deepseek-grading/evidence/raw_runs.csv 和 evidence/raw_responses.jsonl。")
