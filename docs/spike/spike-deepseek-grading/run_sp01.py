@@ -4,8 +4,8 @@ SP-01 DeepSeek 结构化输出、延迟与费用 —— 实测脚本
 
 依据：
   docs/spike/plan.md 第 2 节（SP-01 步骤、成功标准、产出）
-  ADR-003 第 2 条（30 秒超时）、第 4 条（输出校验）
-  docs/spike/spike-deepseek-grading/README.md 第 19 行（王麒博复核项）
+  ADR-003「同步调用与超时」「输出校验」
+  docs/spike/spike-deepseek-grading/README.md「复核状态」
 
 用法：
   1) 设置环境变量 DEEPSEEK_API_KEY（必须，密钥不写进任何文件）
@@ -13,16 +13,17 @@ SP-01 DeepSeek 结构化输出、延迟与费用 —— 实测脚本
      （Windows 上若 `python` 命令无反应，一律改用 `py`；其他环境可用 python run_sp01.py）
 
 自动产出（写入本目录）：
-  prompt.md                       提示词版本（plan.md:65）
+  prompt.md                       提示词版本（SP-01 计划 §2「产出」）
   evidence/raw_runs.csv           21 次调用摘要表
   evidence/raw_responses.jsonl    21 次完整记录（保留全部原始响应）
+  evidence/timeout_simulation.json 单独超时模拟的结果记录
   evidence/summary.txt            结构通过率、P95、超时率、token 与费用估算依据
 
 说明：
-  - 样本全部为合成数据，不含真实学生答案（plan.md:52）。
-  - 密钥只从环境变量读取（plan.md:52），任何产出文件都不含密钥。
+  - 样本全部为合成数据，不含真实学生答案（SP-01 计划 §2）。
+  - 密钥只从环境变量读取（SP-01 计划 §2），任何产出文件都不含密钥。
   - 21 次调用会产生真实费用；单价以 DeepSeek 官网当日定价为准，本脚本不预置价格数字。
-  - 统计分母与 P95 口径需由王麒博复核（本目录 README.md:19）。
+  - 统计分母与 P95 口径需由王麒博复核（本探针 README「复核状态」）。
 """
 import os
 import sys
@@ -49,9 +50,9 @@ API_URL = os.environ.get("DEEPSEEK_API_URL", "https://api.deepseek.com/chat/comp
 MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
 
-# ADR-003:36 后端模型调用超时 30 秒；本探针用它验证"同步方案能否成立"
+# ADR-003「同步调用与超时」将后端模型调用超时设为 30 秒；本探针用该阈值验证同步方案
 TIMEOUT_SECONDS = 30.0
-# 每个样本 7 次，共 21 次，取 20 次有效（plan.md:49）
+# 每个样本 7 次，共 21 次；全量为主口径，前 20 次为辅助口径（SP-01 计划 §2）
 REPEATS = 7
 STAT_DENOMINATOR = 20
 
@@ -75,7 +76,7 @@ JSON 结构必须严格如下：
 4. aiReason 为字符串。
 """
 
-# 3 个合成样本：10 分简答(2 评分点)、20 分论述(4 评分点)、空答案（plan.md:48）
+# 3 个合成样本：10 分简答(2 评分点)、20 分论述(4 评分点)、空答案（SP-01 计划 §2）
 SAMPLES = [
     {
         "id": "S1",
@@ -202,7 +203,7 @@ def call_once(sample, timeout):
 
 
 def validate(content, sample):
-    """ADR-003:43-45 第 4 条输出校验（整题原子），返回 (是否通过, 失败类别)。"""
+    """按 ADR-003「输出校验」执行整题原子校验，返回 (是否通过, 失败类别)。"""
     if not isinstance(content, str) or not content.strip():
         return False, "EMPTY_CONTENT"
     try:
@@ -273,7 +274,7 @@ def main():
     total_calls = len(SAMPLES) * REPEATS
     print("模型 %s ｜ 超时 %.0f 秒 ｜ %d 个样本 × %d 次 = %d 次调用"
           % (MODEL, TIMEOUT_SECONDS, len(SAMPLES), REPEATS, total_calls))
-    print("提示词版本 %s ｜ 统计分母 %d（plan.md:56）" % (PROMPT_VERSION, STAT_DENOMINATOR))
+    print("提示词版本 %s ｜ 辅助统计分母 %d（SP-01 计划 §2）" % (PROMPT_VERSION, STAT_DENOMINATOR))
     print("-" * 60)
 
     rows = []
@@ -306,9 +307,17 @@ def main():
                   % (n, total_calls, sample["id"], r["elapsedSec"],
                      "通过" if ok else "不通过", reason))
 
-    # 单独模拟超时与非 JSON，不混入 21 次统计（plan.md:51 / README.md:18）
+    # 单独模拟超时与非 JSON，不混入正常样本统计（SP-01 计划 §2 / 本探针 README「步骤」）
     sim_timeout = call_once(SAMPLES[0], timeout=0.001)
     sim_nonjson_ok, sim_nonjson_reason = validate("这不是 JSON，只是一段普通文字。", SAMPLES[0])
+    with open(EVIDENCE / "timeout_simulation.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "timeoutSeconds": 0.001,
+            "error": sim_timeout["error"],
+            "elapsedSec": sim_timeout["elapsedSec"],
+            "httpStatus": sim_timeout["httpStatus"],
+        }, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
     # ---- 写产出 ----
     csv_fields = ["runNo", "sampleId", "startedAt", "elapsedSec", "httpStatus",
@@ -388,21 +397,21 @@ def main():
         ]
 
     lines = []
-    lines.append("SP-01 实测结果（由 run_sp01.py 自动生成）")
+    lines.append("SP-01 实测汇总（由 run_sp01.py 生成；指定复核待完成，不是已接受结论）")
     lines.append("生成时间：%s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    lines.append("模型：%s ｜ 提示词版本：%s ｜ 客户端超时：%.0f 秒（ADR-003:36）" % (MODEL, PROMPT_VERSION, TIMEOUT_SECONDS))
-    lines.append("样本：3 个（S1 10分简答/2评分点、S2 20分论述/4评分点、S3 空答案），每个 7 次，共 %d 次（plan.md:48-49）" % total_calls)
+    lines.append("模型：%s ｜ 提示词版本：%s ｜ 客户端超时：%.0f 秒（ADR-003「同步调用与超时」）" % (MODEL, PROMPT_VERSION, TIMEOUT_SECONDS))
+    lines.append("样本：3 个（S1 10分简答/2评分点、S2 20分论述/4评分点、S3 空答案），每个 7 次，共 %d 次（SP-01 计划 §2）" % total_calls)
     lines.append("")
     lines.append("=== 四项指标 ===")
     lines.append("结构校验通过率（全量 %d 次口径）：%d/%d = %.1f%%" % (total_calls, pass_all, total_calls, pass_all * 100.0 / total_calls))
-    lines.append("结构校验通过率（plan.md:56 的 %d 次口径，取前 %d 次）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, STAT_DENOMINATOR, pass_stat, STAT_DENOMINATOR, pass_stat * 100.0 / STAT_DENOMINATOR))
-    lines.append("  目标：>= 90%%（20 次中 >= 18 次），来源 plan.md:56")
-    lines.append("P95 延迟（%d 次口径，最近秩法 ceil(0.95*n)-1）：%s 秒" % (STAT_DENOMINATOR, p95(stat_times)))
-    lines.append("P95 延迟（全量 %d 次口径，供参考）：%s 秒" % (total_calls, p95(all_times)))
-    lines.append("  目标：<= 30 秒，来源 plan.md:57 / ADR-003:36")
+    lines.append("结构校验通过率（前 %d 次辅助口径）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, pass_stat, STAT_DENOMINATOR, pass_stat * 100.0 / STAT_DENOMINATOR))
+    lines.append("  目标：>= 90%%（20 次中 >= 18 次），来源 SP-01 计划 §2")
+    lines.append("P95 延迟（前 %d 次辅助口径，最近秩法 ceil(0.95*n)-1）：%s 秒" % (STAT_DENOMINATOR, p95(stat_times)))
+    lines.append("P95 延迟（全量 %d 次主口径）：%s 秒" % (total_calls, p95(all_times)))
+    lines.append("  目标：<= 30 秒，来源 SP-01 计划 §2 / ADR-003「同步调用与超时」")
     lines.append("超时率（全量 %d 次口径）：%d/%d = %.1f%%" % (total_calls, timeouts, total_calls, timeouts * 100.0 / total_calls))
     lines.append("超时率（%d 次口径）：%d/%d = %.1f%%" % (STAT_DENOMINATOR, timeouts_stat, STAT_DENOMINATOR, timeouts_stat * 100.0 / STAT_DENOMINATOR))
-    lines.append("  目标：<= 5%，来源 plan.md:57；超时如实计数，不从分母剔除（本目录 README.md:16）")
+    lines.append("  目标：<= 5%，来源 SP-01 计划 §2；超时如实计数，不从分母剔除（本探针 README「步骤」）")
     lines.append("单次费用估算：")
     for c in cost_lines:
         lines.append("  " + c)
@@ -417,15 +426,15 @@ def main():
     else:
         lines.append("  无失败")
     lines.append("")
-    lines.append("=== 单独模拟（不混入上面 21 次统计，plan.md:51） ===")
-    lines.append("  超时模拟：error=%s，耗时 %s 秒（把客户端超时降到 0.001 秒）" % (sim_timeout["error"], sim_timeout["elapsedSec"]))
+    lines.append("=== 单独模拟（不混入上面 21 次统计，SP-01 计划 §2） ===")
+    lines.append("  超时模拟：error=%s，耗时 %s 秒（把客户端超时降到 0.001 秒；记录见 evidence/timeout_simulation.json）" % (sim_timeout["error"], sim_timeout["elapsedSec"]))
     lines.append("  非 JSON 模拟：validateOk=%s，失败类别=%s" % (sim_nonjson_ok, sim_nonjson_reason))
     lines.append("")
     lines.append("=== 复核与口径说明 ===")
-    lines.append("  分母取 20 次（plan.md:56）；第 21 次为备用样本，全量与 20 次两个口径均给出。")
-    lines.append("  P95 用最近秩法；超时、解析失败、校验失败均如实计数（README.md:16）。")
-    lines.append("  样本数、统计分母、P95 计算口径与费用来源由王麒博复核（README.md:19）。")
-    lines.append("  数据文件：evidence/raw_runs.csv（摘要）、evidence/raw_responses.jsonl（21 条完整记录）。")
+    lines.append("  全量 21 次为主口径；前 20 次为辅助口径，第 21 次仍保留并披露。")
+    lines.append("  P95 用最近秩法；超时、解析失败、校验失败均如实计数（本探针 README「步骤」）。")
+    lines.append("  样本数、统计分母、P95 计算口径与费用来源待王麒博复核（本探针 README「复核状态」）。")
+    lines.append("  数据文件：docs/spike/spike-deepseek-grading/evidence/raw_runs.csv 和 evidence/raw_responses.jsonl。")
     lines.append("  本文件所有数字来自本次真实调用，未预置任何价格或阈值结果。")
 
     text = "\n".join(lines) + "\n"
@@ -433,7 +442,7 @@ def main():
         f.write(text)
     print("-" * 60)
     print(text)
-    print("产出已写入：prompt.md、evidence/raw_runs.csv、evidence/raw_responses.jsonl、evidence/summary.txt")
+    print("产出已写入：prompt.md、evidence/raw_runs.csv、evidence/raw_responses.jsonl、evidence/timeout_simulation.json、evidence/summary.txt")
 
 
 if __name__ == "__main__":
