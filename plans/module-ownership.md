@@ -1,6 +1,6 @@
 # 模块分工与合并规则
 
-> 状态：2026-11-21 按第 9 周实际分工更新。组内主笔与评审由各组自行商定，组长不指定。
+> 状态：2026-12-01 同步 CODEOWNERS 真实账号与第 10 周执行安排（`plans/week10-plan.md`）。组内主笔与评审由各组自行商定，组长不指定。
 > 本文与 `.github/CODEOWNERS`、`plans/github-projects.md`、`plans/mvp1-plan.md` 配套使用。
 
 ## 一、组织方式：3 个模块组 + 集成
@@ -33,25 +33,25 @@
 
 ## 三、CODEOWNERS 路由
 
-现有 `.github/CODEOWNERS` 为占位版本，接入远端后按下列规则替换 `@TODO-replace-*`：
+`.github/CODEOWNERS` 已于 2026-11-11 替换为真实 GitHub 账号，2026-12-01 核对与仓库一致：
 
-| 路径 | 负责人（占位 → 建议） | 说明 |
+| 路径 | 负责人 | 说明 |
 | --- | --- | --- |
-| `*` | `@TODO-replace-integration-lead` → 李昕彤 | 默认兜底 |
-| `/context.md`、`/agent-rules.md`、`/spec/`、`/adr/`、`/plans/` | 集成负责人 | 保证全文一致 |
-| `/src/modules/qbank/` | `@TODO-replace-qbank-team` → 钱斓轩、孙宇萱 | 模块组共同所有 |
-| `/src/modules/exam/` | `@TODO-replace-exam-team` → 王麒博、左恩东 | 模块组共同所有 |
-| `/src/modules/grading/` | `@TODO-replace-grading-team` → 周裔、李昕彤 | 模块组共同所有 |
-| `/src/main/`、`/tests/` | 集成负责人 | 公共与测试 |
-| `/src/frontend/` | `@TODO-replace-frontend-team` → 待定 | 前端归属需小组确认 |
-| `/.github/`、`/README.md`、`/.gitignore` | 集成负责人 | 仓库配置 |
-| `/docs/spike/`、`/docs/reference/` | 集成负责人 | 资料与探针 |
+| `*` | 李昕彤 `@Eternity1022` | 默认兜底 |
+| `/context.md`、`/agent-rules.md`、`/spec/`、`/adr/`、`/plans/` | 李昕彤 `@Eternity1022` | 保证全文一致 |
+| `/src/modules/qbank/` | 孙宇萱 `@sun-yx24`、周裔 `@causalwill` | 模块组共同所有 |
+| `/src/modules/exam/` | 钱斓轩 `@Ransoo-1019`、李昕彤 `@Eternity1022` | 模块组共同所有 |
+| `/src/modules/grading/` | 王麒博 `@aawebai`、左恩东 `@MoLuoOVO` | 模块组共同所有 |
+| `/src/main/`、`/tests/` | 李昕彤 `@Eternity1022` | 公共与测试 |
+| `/src/frontend/` | 待定（保留 TODO） | 组长决定第 10 周暂不指定 |
+| `/.github/`、`/README.md`、`/.gitignore` | 李昕彤 `@Eternity1022` | 仓库配置 |
+| `/docs/spike/`、`/docs/reference/` | 李昕彤 `@Eternity1022` | 资料与探针 |
 
 规则：
 
 - CODEOWNERS 命中即自动请求评审；**作者不能给自己背书**，模块组内另一人评审。
 - 同时命中多条时，后出现的规则优先；跨模块变更会同时请求多个 Owner。
-- 用户名替换完成前，CODEOWNERS 不生效，评审由人工在 PR 中指定。
+- CODEOWNERS 已生效；`/src/frontend/` 的占位仍保留，命中时由集成负责人人工指定评审。
 
 ## 四、跨模块接口变更流程
 
