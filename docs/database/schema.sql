@@ -61,5 +61,4 @@ CREATE TABLE IF NOT EXISTS paper_items (
     -- 补充单题分值 >= 0 约束
     CONSTRAINT chk_paper_item_score CHECK (score >= 0)
 );
-
 --答卷与评分结果相关表将在后续issue中补充
