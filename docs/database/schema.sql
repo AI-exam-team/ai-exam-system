@@ -12,17 +12,22 @@ CREATE TABLE IF NOT EXISTS questions (
     status VARCHAR(20) DEFAULT 'DRAFT',
     created_by VARCHAR(36) NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    -- 修改点 2：增加 status 枚举约束
+    CONSTRAINT chk_question_status CHECK (status IN ('DRAFT', 'ACTIVE', 'ARCHIVED'))
 );
 
 -- 2. 评分点表 (rubrics)
 CREATE TABLE IF NOT EXISTS rubrics (
     id VARCHAR(36) PRIMARY KEY,
     question_id VARCHAR(36) NOT NULL,
-    description VARCHAR(255) NOT NULL,
+    -- 修改点 2：由 VARCHAR(255) 改为 TEXT，与 Contract 一致，支持长文本
+    description TEXT NOT NULL, 
     score INT NOT NULL,
     sort_order INT DEFAULT 0,
-    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
+    -- 修改点 2：增加 score >= 0 约束
+    CONSTRAINT chk_rubric_score CHECK (score >= 0)
 );
 
 -- 3. 试卷表 (papers)
@@ -48,8 +53,13 @@ CREATE TABLE IF NOT EXISTS paper_items (
     reference_answer_snapshot MEDIUMTEXT NOT NULL,
     rubric_json_snapshot JSON NOT NULL,
     total_score_snapshot INT NOT NULL,
+    -- 修改点 3：补充 Contract 2.3 要求的单题分值字段
+    score INT NOT NULL, 
     sort_order INT DEFAULT 0,
     UNIQUE KEY uk_paper_question (paper_id, question_id),
-    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE
+    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    -- 补充单题分值 >= 0 约束
+    CONSTRAINT chk_paper_item_score CHECK (score >= 0)
 );
 
+--答卷与评分结果相关表将在后续issue中补充
