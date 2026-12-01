@@ -1,0 +1,19 @@
+{
+  "purpose": "SP-01 单独超时模拟，不混入 21 次正常调用统计",
+  "command": "py run_timeout_sim.py",
+  "promptVersion": "SP01-2026-11-22",
+  "model": "deepseek-chat",
+  "apiUrl": "https://api.deepseek.com/chat/completions",
+  "sampleId": "S1",
+  "sampleDesc": "10分简答题/2个评分点",
+  "timeoutSeconds": 0.001,
+  "timeoutImplementation": "urllib.request.urlopen(timeout=...) 的 socket 级客户端超时",
+  "startedAt": "2026-12-01T17:36:11.856991+00:00",
+  "elapsedSec": 0.089,
+  "httpStatus": "",
+  "error": "TIMEOUT",
+  "errorDetail": "<urlopen error _ssl.c:1059: The handshake operation timed out>",
+  "isTimeout": true,
+  "note": "客户端在 0.001 秒即断开，服务端可能仍在推理；该次调用费用极小但未单独导出账单。本结果只证明超时路径可被识别为 TIMEOUT，不用于计算延迟指标，也不混入 21 次统计。",
+  "generatedAt": "2026-12-01T17:36:11.947995+00:00"
+}
