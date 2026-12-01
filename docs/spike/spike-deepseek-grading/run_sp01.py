@@ -431,7 +431,7 @@ def main():
     lines.append("  非 JSON 模拟：validateOk=%s，失败类别=%s" % (sim_nonjson_ok, sim_nonjson_reason))
     lines.append("")
     lines.append("=== 复核与口径说明 ===")
-    lines.append("  按计划取前 20 次为统计样本；runNo=21（S3 空答案）单列为排除样本，并披露全量 21 次结果。")
+    lines.append("  统计样本事前固定为 runNo=1-20，失败与超时保留在分母内、不剔除；runNo=21（S3 空答案）按计划单列披露，并给出全量 21 次结果。")
     lines.append("  P95 用最近秩法；超时、解析失败、校验失败均如实计数（本探针 README「步骤」）。")
     lines.append("  样本数、统计分母、P95 计算口径与费用来源待王麒博复核（本探针 README「复核状态」）。")
     lines.append("  数据文件：docs/spike/spike-deepseek-grading/evidence/raw_runs.csv 和 evidence/raw_responses.jsonl。")
