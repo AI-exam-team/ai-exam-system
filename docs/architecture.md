@@ -899,7 +899,7 @@ qbank  ◄──── exam  ◄──── grading
 - 请求：id 为试卷 ID。
 - 成功 200：GradingSheetView[]，每份 SUBMITTED 答卷一项，每道试卷题目一条，无评分记录显示 NOT_STARTED；无已提交答卷返回空数组。
 - 失败：404 PAPER_NOT_FOUND（试卷不存在）。无已提交答卷返回空数组。
-- 权限：教师，校验 Paper.createdBy 等于 JWT subject。
+- 权限：教师；调用 `ExamProgressQueryPort.getProgressForGrading(paperId)`，以其中的 `paperCreatedBy` 校验归属（JWT subject）。grading 不直接读取 qbank 的 `Paper` 表。
 - 对应 [module-03](../spec/module-03-grading.md) AC-1 / AC-12 / AC-14。
 
 #### 6.4.3 POST /api/v1/answer-sheets/{id}/questions/{questionId}/ai-grade
@@ -907,7 +907,7 @@ qbank  ◄──── exam  ◄──── grading
 - 请求：id 为答卷 ID，questionId 为该答卷所属试卷中的题目 ID。
 - 成功 200：GradeResult，校验成功后返回，已有 SUCCEEDED 则复用。按单题幂等；整卷操作由前端逐题调用。
 - 失败：404 ANSWER_SHEET_NOT_FOUND（答卷不存在）；404 QUESTION_NOT_FOUND（题目不属于对应试卷）；409 ANSWER_NOT_SUBMITTED、AI_GRADING_IN_PROGRESS、AI_ATTEMPT_LIMIT_REACHED、AI_RESULT_DISCARDED 或 GRADES_ALREADY_PUBLISHED；502 AI_SERVICE_TIMEOUT、AI_SERVICE_UNAVAILABLE、AI_OUTPUT_INVALID 或 AI_SCORE_OUT_OF_RANGE。数值越界优先返回 AI_SCORE_OUT_OF_RANGE；其他结构与一致性问题返回 AI_OUTPUT_INVALID。详情以 contract v0.3 / OpenAPI 评审为准。
-- 权限：教师，通过答卷的 paperId 校验 Paper.createdBy 等于 JWT subject，再校验题目归属。模型失败后允许人工复核。
+- 权限：教师；通过 `SubmittedSheetForGrading.paperCreatedBy`（按 answerSheetId 查得）校验归属（JWT subject），再校验题目归属。模型失败后允许人工复核。
 - 对应 [module-03](../spec/module-03-grading.md) AC-1～AC-6 / AC-12～AC-14。
 
 #### 6.4.4 PUT /api/v1/answer-sheets/{id}/questions/{questionId}/review
@@ -916,7 +916,7 @@ qbank  ◄──── exam  ◄──── grading
 - 成功 200：GradeResult，包含确认分、JWT 对应教师 ID 和服务端复核时间，保留已有 AI 结果。
 - 规则：NOT_STARTED / PENDING / SUCCEEDED / FAILED 均可复核。PENDING 时人工复核会条件终止当前 AI 尝试；其迟到响应不得覆盖确认分。发布前允许更新最新确认分；发布后评分锁定。
 - 失败：400 INVALID_REVIEWED_SCORE；404 ANSWER_SHEET_NOT_FOUND 或 QUESTION_NOT_FOUND；409 ANSWER_NOT_SUBMITTED 或 GRADES_ALREADY_PUBLISHED。
-- 权限：教师，通过答卷所属试卷校验 Paper.createdBy 等于 JWT subject，并校验题目归属。
+- 权限：教师；通过 `SubmittedSheetForGrading.paperCreatedBy` 校验归属（JWT subject），并校验题目归属。
 - 对应 [module-03](../spec/module-03-grading.md) AC-6～AC-8 / AC-12～AC-14。
 
 #### 6.4.5 POST /api/v1/papers/{id}/grades/publish
@@ -925,7 +925,8 @@ qbank  ◄──── exam  ◄──── grading
 - 成功 200：`GradePublication { paperId, publishedAt, publishedBy }`，成绩按确认分汇总；重复请求返回原记录和原时间。
 - 失败：404 PAPER_NOT_FOUND；409 PAPER_NOT_CLOSED、NO_SUBMITTED_ANSWER_SHEETS 或 GRADE_NOT_FULLY_REVIEWED。
 - 持久化：每张试卷至多一条 grading 自有 `GradePublication` 记录；READY 由 CLOSED / 答卷 / 复核数据推导。发布后分数锁定。
-- 权限：教师，校验 Paper.createdBy 等于 JWT subject。
+- 发布校验：`ExamProgressForGrading.status` 必须为 `CLOSED`（否则 409 `PAPER_NOT_CLOSED`）；已提交答卷以 `SubmittedSheetForGrading[]` 列表为准，空列表返回 409 `NO_SUBMITTED_ANSWER_SHEETS`；`submittedAnswerSheetCount` 仅作一致性检查，不参与发布判定。ADR-002 §5 保证 `markClosed` 前完成自动交卷，因此 `CLOSED` 后已提交答卷集合不再变化；若计数与列表不一致，记录告警并以列表为准。
+- 权限：教师；通过 `ExamProgressForGrading.paperCreatedBy` 校验归属（JWT subject）。
 - 对应 [module-03](../spec/module-03-grading.md) AC-9 / AC-10 / AC-12 / AC-13。
 
 #### 6.4.6 GET /api/v1/my/grades/{paperId}
@@ -944,8 +945,8 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- |
 | qbank → exam | `PaperForExam { paperId, title, totalScore, status, startAt, endAt, publishedAt, createdBy, items[{questionId, order, score, type, stem}] }` | 不包含参考答案与评分点；`exam` 发布时重新校验分值；qbank 侧由 `paper_items` 快照组装，`DRAFT` 用基线快照，`PUBLISHED` / `CLOSED` 用冻结的正式快照（待 ADR-001 通过）；`createdBy` 仅供进程内归属校验，不返回学生端 |
 | qbank → grading | `QuestionForGrading { paperId, questionId, type, stem, referenceAnswer, totalScore, rubric[{rubricItemId, description, score, order}] }` | 只读；使用答卷所属的 `paperId` 与 `questionId` 作为组合键定位试卷快照，禁止回退按题目 ID 读取其他试卷的快照或当前题库内容（待 ADR-001 通过） |
-| exam → grading | `SubmittedSheetForGrading { answerSheetId, paperId, studentId, submittedAt, submitType, answers[{questionId, content}] }` | 仅 `SUBMITTED`；只读，不改变答案与时间 |
-| exam → grading | `ExamProgressForGrading { paperId, status, submittedAnswerSheetCount }` | 只读；用于发布前确认 Paper 为 `CLOSED` 且至少一份答卷已提交；由 exam owner 评审后冻结 |
+| exam → grading | `SubmittedSheetForGrading { answerSheetId, paperId, paperCreatedBy, studentId, submittedAt, submitType, answers[{questionId, content}] }` | 仅 `SUBMITTED`；只读，不改变答案与时间；`paperCreatedBy` 仅供服务端归属校验，不返回学生端 |
+| exam → grading | `ExamProgressForGrading { paperId, paperCreatedBy, status, submittedAnswerSheetCount }` | 只读；`status` 枚举 `PUBLISHED` / `CLOSED`，用于发布前确认 Paper 已 `CLOSED`；`paperCreatedBy` 供归属校验；由 exam owner 评审后冻结 |
 | grading → 学生端 | `PublishedGrade { paperId, totalScore, items[{questionId, reviewedScore, reviewComment}] }` | 仅成绩发布后；不返回 `aiScore` / `aiReason` / `rubricHits` |
 | grading → 教师端 | `GradingSheetView { answerSheetId, items[{questionId, aiStatus, rubricHits, aiScore, aiReason, reviewedScore, reviewComment, reviewedAt}] }` | 仅试卷创建教师可见 |
 
@@ -956,7 +957,8 @@ qbank  ◄──── exam  ◄──── grading
 | `PaperLifecyclePort.markPublished(paperId, teacherId, startAt, endAt, publishedAt)` | qbank | exam | 校验归属、`DRAFT`、非空、总分、窗口；写状态与窗口并冻结基线快照；返回 `PaperForExam` |
 | `PaperLifecyclePort.markClosed(paperId)` | qbank | exam | 仅 `PUBLISHED → CLOSED`；已 `CLOSED` 按幂等处理 |
 | `PaperDueQueryPort.findDuePapers(now)` | qbank | exam | 只读返回 `status=PUBLISHED && endAt <= now` 的 `[{paperId, endAt}]`，供自动交卷按“到期试卷”扫描 |
-| `ExamProgressQueryPort.getProgressForGrading(paperId)` | exam | grading | 候选只读返回 `ExamProgressForGrading { paperId, status, submittedAnswerSheetCount }`，供成绩发布校验；由 exam owner 评审后冻结 |
+| `PaperQueryPort.getPaperForExam(paperId)` | qbank | exam | 只读返回 `PaperForExam`（含 `status`、`createdBy`）；供 exam 组装 `ExamProgressForGrading`。exam 不缓存 Paper 状态，重启后可重新查询 |
+| `ExamProgressQueryPort.getProgressForGrading(paperId)` | exam | grading | 候选只读返回 `ExamProgressForGrading { paperId, paperCreatedBy, status, submittedAnswerSheetCount }`；exam 内部通过 qbank `PaperQueryPort.getPaperForExam` 实时获得 `status` / `createdBy`，已提交答卷数从 exam 有效答卷统计；由 exam owner 评审后冻结 |
 
 约束：
 
@@ -1036,13 +1038,13 @@ qbank  ◄──── exam  ◄──── grading
 | ADR-001 | 已发布试卷取题目快照还是引用（基线快照 + 发布冻结） | C-01 | 孙宇萱（qbank） | 已接受（2026-11-23） |
 | ADR-002 | 交卷并发与自动交卷幂等 | C-03 | 钱斓轩（exam） | 已接受（2026-11-23） |
 | ADR-003 | AI 初评调用、超时重试与幂等 | C-06、G-08 | 李昕彤 + grading | 候选方案待 grading / exam 评审 |
-| ADR-004 | Paper 发布/关闭的跨模块写路径（qbank 受控命令） | Q-1 | 李昕彤 | 提议（待 qbank / exam 评审） |
+| ADR-004 | Paper 发布/关闭的跨模块写路径（qbank 受控命令） | Q-1 | 李昕彤 | 已接受（2026-11-23） |
 
 仍在开放的问题：
 
 | 编号 | 问题 | 负责人 | 计划 |
 | --- | --- | --- | --- |
-| Q-1 | Paper 发布/关闭的跨模块写路径 | 李昕彤 + 孙宇萱 / 钱斓轩 | ADR-004（提议，待评审） |
+| Q-1 | Paper 发布/关闭的跨模块写路径 | 李昕彤 + 孙宇萱 / 钱斓轩 | ADR-004（已接受） |
 | C-02 | ID 格式（UUID / 雪花 / 自增） | 李昕彤 | 第 8 周 ADR 或架构附录 |
 | C-04 | AI 返回 JSON 物理字段与 schema | 王麒博 + 李昕彤 | 随 ADR-003 定稿 |
 | G-01 | 发布要求 `CLOSED`、至少一份已交答卷且全部复核（候选已选） | exam + grading + 李昕彤 | 模块评审后冻结 |

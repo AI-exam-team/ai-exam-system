@@ -16,7 +16,7 @@
 - API 按单个 `(answerSheetId, questionId)` 触发和重试。整卷操作由前端逐题调用并分别显示进度与失败，不提供批量端点。
 - 每个键最多 3 次实际模型调用；每个 HTTP 请求最多自动重试 1 次，且只对可重试网络故障执行。成功结果永久复用；已成功、PENDING 冲突和请求前置校验失败不增加调用次数。
 - 重复触发规则：SUCCEEDED 返回已有结果；PENDING 返回 409 `AI_GRADING_IN_PROGRESS`；额度耗尽返回 409 `AI_ATTEMPT_LIMIT_REACHED`；NOT_STARTED / FAILED 且仍有额度时可启动一次新尝试。
-- 后端模型调用超时 30 秒，前端请求超时 65 秒。SP-01 的 21 次真实调用仅作为小样本延迟与结构观察；PR #52 的证据评审尚未完成，不据此宣称准确率或广泛可靠性已验证。
+- 后端模型调用超时 30 秒，前端请求超时 65 秒。SP-01 的 21 次真实调用仅作为小样本延迟与结构观察；PR #52 尚未合入（截至 2026-12-01），其证据评审完成后需同步更新本句，不据此宣称准确率或广泛可靠性已验证。
 
 ## 2. AI 输出校验与错误优先级
 
@@ -30,6 +30,8 @@
 - 只有本人创建试卷的教师可复核；答卷必须为 SUBMITTED，试卷成绩尚未发布。
 - NOT_STARTED、PENDING、SUCCEEDED、FAILED 均可人工复核。`reviewedScore` 为 `[0, questionScore]` 内整数；0 是有效确认分。`reviewComment` 可选。
 - 发布前允许更新当前确认分；服务端保留 AI 建议原值，并记录最新 `reviewedBy`、`reviewedAt` 与 `reviewComment`。完整复核历史及“采纳 / 修改 / 驳回”动作记录不属于此版要求。
+- 连续复核以最新记录为准：同一题再次复核时覆盖 `reviewedScore`、`reviewedBy`、`reviewedAt` 与 `reviewComment`，只保留最新值；`aiScore`、`aiReason`、`rubricHits` 等 AI 原值保持不变。发布后复核请求返回 409 `GRADES_ALREADY_PUBLISHED`，确认分与意见均不改变。
+- G-05 裁决（王麒博，2026-12-01）：MVP1 采用上述当前复核记录方案；完整版本历史、独立“采纳 / 修改 / 驳回”动作记录与历史查询 API 留待后续版本。
 - 若教师在 AI 为 PENDING 时完成复核，服务端以条件更新将该尝试标记为 FAILED / `AI_RESULT_DISCARDED`；迟到响应返回 409 `AI_RESULT_DISCARDED`，不得覆盖确认分或 AI 建议。
 - 空答案允许像其他答案一样请求 AI；AI 返回 0 仍须教师确认，空答案不能被系统自动视为已复核。
 
@@ -57,10 +59,10 @@
 | `rubricHits` | `RubricHit[]` | 成功建议；未成功时为空数组 |
 | `aiScore` | integer nullable | AI 建议分，不是正式成绩 |
 | `aiReason` | string nullable | 整体建议理由 |
-| `reviewedScore` | integer nullable | 教师确认分；0 表示已复核 |
-| `reviewedBy` | string nullable | 认证身份对应的教师 ID |
-| `reviewedAt` | datetime nullable | 服务端复核时间 |
-| `reviewComment` | string nullable | 学生可见的教师意见 |
+| `reviewedScore` | integer nullable | 教师确认分；0 表示已复核；重复复核覆盖为最新值 |
+| `reviewedBy` | string nullable | 最新一次复核的认证教师 ID |
+| `reviewedAt` | datetime nullable | 最新一次复核的服务端时间 |
+| `reviewComment` | string nullable | 最新一次复核的学生可见意见 |
 
 每个评分点的 `RubricHit` 包含 `rubricItemId`、`hit`、`score` 和 `reason`。每个评分点必须恰好出现一次；`hit=true` 得该点满分，`hit=false` 得 0。
 
@@ -103,8 +105,11 @@
 
 本版本记录集成负责人的候选选择；grading 组需确认单题接口、重试和审计字段，exam 组需确认 `Paper.CLOSED` 与已提交答卷计数的读取契约。上述评审完成前，v0.3 和 OpenAPI 为评审草案，不是冻结实现依据。
 
+G-05（复核历史范围）已由王麒博于 2026-12-01 裁决：采用当前复核记录方案（发布前可更新最新确认分，保留 AI 原值，发布后锁定；完整历史留后续）。该裁决仅覆盖 G-05；契约冻结仍依赖 PR #52 合入、主审与考试域复核。
+
 ## 8. 变更记录
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
 | v0.3 | 2026-11-28 | 明确同步初评、逐题接口、错误优先级、空答案和人工复核、成绩发布边界及发布记录；待 grading / exam 组评审 |
+| v0.3-r2 | 2026-12-01 | 按 PR #65 评审意见与 G-05 裁决：明确连续复核取最新记录、发布后拒绝修改；补充归属校验数据来源与 Paper 状态上游查询 |

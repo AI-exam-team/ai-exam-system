@@ -293,13 +293,19 @@ components:
         reviewedScore:
           type: [integer, 'null']
           minimum: 0
+          description: >-
+            Latest confirmed score. Re-review overwrites the previous value;
+            only the latest value is exposed. Locked after grade publication.
         reviewedBy:
           type: [string, 'null']
+          description: Teacher ID of the latest review.
         reviewedAt:
           type: [string, 'null']
           format: date-time
+          description: Server time of the latest review.
         reviewComment:
           type: [string, 'null']
+          description: Comment from the latest review; previous comments are not retained.
     GradingSheetView:
       type: object
       required: [answerSheetId, items]
@@ -317,10 +323,14 @@ components:
         reviewedScore:
           type: integer
           minimum: 0
-          description: Must not exceed the question's maximum score.
+          description: >-
+            Must not exceed the question's maximum score. Re-submitting updates
+            the latest confirmed score and review metadata (previous values are
+            not retained); the AI suggestion remains unchanged. Rejected with
+            GRADES_ALREADY_PUBLISHED after publication.
         reviewComment:
           type: [string, 'null']
-          description: Omitted preserves the current comment; null clears it.
+          description: Omitted preserves the current comment; null clears it. Overwritten by each review.
     GradePublication:
       type: object
       required: [paperId, publishedAt, publishedBy]
