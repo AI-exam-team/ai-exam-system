@@ -1,11 +1,11 @@
 name: CI
+
 on:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
   pull_request:
-    branches:
-      - main
+    branches: [ "main" ]
+
 jobs:
   backend-build:
     name: Backend Build & Test (Java 21 + Maven)
@@ -13,6 +13,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
       - name: Check for pom.xml
         id: check_pom
         run: |
@@ -20,44 +21,56 @@ jobs:
             echo "exists=true" >> $GITHUB_OUTPUT
           else
             echo "exists=false" >> $GITHUB_OUTPUT
-            echo "未发现 pom.xml，跳过 Maven 构建（等待 T1 合入）。"
+            echo "未发现 pom.xml，跳过 Maven 构建。"
           fi
+
       - name: Set up JDK 21
         if: steps.check_pom.outputs.exists == 'true'
         uses: actions/setup-java@v4
         with:
-          java-version: "21"
-          distribution: temurin
-          cache: maven
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
       - name: Build with Maven
         if: steps.check_pom.outputs.exists == 'true'
         run: mvn -B verify
-        env:
-          SPRING_PROFILES_ACTIVE: ci
+
   frontend-build:
     name: Frontend Build (Node.js)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      # 修改点 1：检测 src/frontend/package.json
       - name: Check for package.json
         id: check_package
         run: |
-          if [ -f "package.json" ]; then
+          if [ -f "src/frontend/package.json" ]; then
             echo "exists=true" >> $GITHUB_OUTPUT
           else
             echo "exists=false" >> $GITHUB_OUTPUT
-            echo "未发现 package.json，跳过前端构建。"
+            echo "未发现 src/frontend/package.json，跳过前端构建。"
           fi
+
       - name: Set up Node.js
         if: steps.check_package.outputs.exists == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: npm
+          node-version: '20'
+          # 提醒项处理：去掉全局 cache，防止缺少 lockfile 报错。
+          # 按照建议，指定 cache 目录 (如果以后加了 lockfile 可以打开下面这行)
+          # cache: 'npm'
+          # cache-dependency-path: 'src/frontend/package-lock.json'
+
+      # 修改点 1：在 src/frontend/ 目录执行 npm 命令
       - name: Install dependencies
         if: steps.check_package.outputs.exists == 'true'
+        working-directory: ./src/frontend
         run: npm ci
+
       - name: Build frontend
         if: steps.check_package.outputs.exists == 'true'
+        working-directory: ./src/frontend
         run: npm run build
