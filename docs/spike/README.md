@@ -69,8 +69,8 @@ docs/spike/spike-<topic>/
 | 编号 | 主题 | 目录 | 负责人 | 状态 | 结论 |
 | --- | --- | --- | --- | --- | --- |
 | SP-01 | DeepSeek 结构化评分输出、延迟与费用 | `docs/spike/spike-deepseek-grading/` | 左恩东 / 王麒博 | 证据已提交，PR #52 待评审 | 21 次调用；结构校验 21/21，P95 0.794 秒；见 PR #52 |
-| SP-02 | MySQL 并发交卷幂等 | `docs/spike/spike-mysql-submit-idempotency/` | 钱斓轩 / 李昕彤 | 已完成（MySQL 8.0.37） | 50 并发 × 10 轮，每轮 1 次状态迁移；见专项 README |
-| SP-03 | 自动交卷触发方式与调度漂移 | `docs/spike/spike-auto-submit-trigger/` | 李昕彤 / 钱斓轩 | 实测已完成（PowerShell 探针） | A/C：10/10 于 endAt+60s 内完成，0 重复更新；见 SP-03 README/evidence |
+| SP-02 | MySQL 并发交卷幂等 | `docs/spike/spike-mysql-submit-idempotency/` | 钱斓轩 / 李昕彤 | 已完成（MySQL 8.0.37） | 50 并发 × 10 轮，每轮 1 次状态迁移；见专项 README（原始 CSV 与脚本未入库，可复核性限于 README 记录） |
+| SP-03 | 自动交卷触发方式与调度漂移 | `docs/spike/spike-auto-submit-trigger/` | 钱斓轩 / 李昕彤 | 实测已完成（PowerShell 探针） | A/C：10/10 于 endAt+60s 内完成，0 重复更新；见 SP-03 README/evidence |
 | SP-04 | 长文本答案与 utf8mb4 存储 | `docs/spike/spike-mysql-text-storage/` | 周裔 / 孙宇萱 | 已完成（MySQL 8） | `MEDIUMTEXT` 支持 50KB；建议输入上限 20,000 字符；见专项 README |
 
 ## 七、已确认事项

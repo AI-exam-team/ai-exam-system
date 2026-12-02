@@ -6,7 +6,7 @@
 
 需求、模块规格、架构决策、技术探针与 MVP1 任务计划已归档；项目尚未进入业务实现阶段。`src/` 与 `tests/` 目前只有占位文件，MVP1 计划中的 12 项任务仍为 Backlog，因此当前仓库还不能构建或演示可运行的考试系统。
 
-接口和阅卷方案仍有待评审：grading 契约 v0.2 是草案，ADR-003 仍为提议，OpenAPI 文件尚未建立。SP-01 实测资料在 PR #52 中等待评审；SP-02、SP-03、SP-04 的探针结论已记录在各自 README 与 `docs/spike/plan.md`。
+接口和阅卷方案仍在评审：grading 契约 v0.3 与 `spec/openapi.yaml` 评审草案见 PR #65（状态以该 PR 评审为准），ADR-003 仍为提议。SP-01 实测资料在 PR #52 中评审，指标以该 PR 定稿口径为准；SP-02、SP-03、SP-04 的探针结论已记录在各自 README 与 `docs/spike/plan.md`。
 
 ## 目录地图
 

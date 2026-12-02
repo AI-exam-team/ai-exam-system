@@ -4,8 +4,8 @@
 | --- | --- |
 | 编号 | SP-03 |
 | 状态 | 实测已完成（MySQL 8.0.46；PowerShell 调度探针） |
-| 主执行 | 李昕彤 |
-| 复核 | 钱斓轩 |
+| 主执行 | 钱斓轩 |
+| 复核 | 李昕彤 |
 | 日期 | 2026-11-18 |
 | 关联 Issue | #32 |
 
@@ -17,7 +17,7 @@
 
 ## MySQL 8 部署
 
-MySQL Community Server 8.0.46 Windows x64 ZIP 部署在 `D:\SQL2022\mysql8\mysql-8.0.46-winx64`，数据目录为 `D:\SQL2022\mysql8\data`，监听 `127.0.0.1:3306`，实验库为 `spike`（`utf8mb4` / InnoDB）。下载包来自 [MySQL 官方下载页](https://dev.mysql.com/downloads/mysql/8.0.html)，安装按[官方 Windows ZIP 说明](https://dev.mysql.com/doc/refman/8.0/en/windows-install-archive.html)进行，下载文件 MD5 与官方值一致。
+MySQL Community Server 8.0.46 Windows x64 ZIP 部署在 `D:\SQL2022\mysql8\mysql-8.0.46-winx64`，数据目录为 `D:\SQL2022\mysql8\data`，监听 `127.0.0.1:3306`，历史实测库为 `spike`（`utf8mb4` / InnoDB）；当前复跑改用专用 `sp03_probe`，见下节说明。下载包来自 [MySQL 官方下载页](https://dev.mysql.com/downloads/mysql/8.0.html)，安装按[官方 Windows ZIP 说明](https://dev.mysql.com/doc/refman/8.0/en/windows-install-archive.html)进行，下载文件 MD5 与官方值一致。
 
 本机版本查询结果：
 
@@ -26,7 +26,7 @@ SELECT VERSION();
 -- 8.0.46
 ```
 
-历史实测使用的数据库名为 `spike`。为防止复跑时误删该库或覆盖归档证据，当前探针脚本改为仅连接本机 `127.0.0.1:3306` 上专用的 `sp03_probe` 数据库；运行前须自行创建此空实验库，并在当前 PowerShell 会话显式设置 `SP03_ALLOW_DESTRUCTIVE_RESET=YES`。脚本会校验当前数据库名和端口，再执行表重置；每次运行的日志和 CSV 写入 `evidence/runs/<时间戳>/` 独立目录，不覆盖本文件夹中的历史证据。`schema.sql` 仅建表，不含 `DROP TABLE`。
+历史实测使用的数据库名为 `spike`。为防止复跑时误删该库或覆盖归档证据，当前探针脚本改为仅连接本机 `127.0.0.1:3306` 上专用的 `sp03_probe` 数据库；运行前须自行创建此空实验库，并在当前 PowerShell 会话显式设置 `SP03_ALLOW_DESTRUCTIVE_RESET=YES`。脚本会校验当前数据库名和端口，再执行表重置；每次运行的日志和 CSV 写入 `evidence/runs/<时间戳>/` 独立目录，不覆盖本文件夹中的历史证据。`schema.sql` 仅建表，不含 `DROP TABLE`。默认数据库账号为 `root`，可用环境变量 `SP03_DB_USER` 指定仅拥有 `sp03_probe` 权限的专用账号；脚本正常结束时清除会话中的 `MYSQL_PWD`。
 
 用 PowerShell 脚本启动或停止当前用户的 MySQL 进程：
 
@@ -65,3 +65,4 @@ SELECT VERSION();
 | 日期 | 变更 | 原因 |
 | --- | --- | --- |
 | 2026-11-18 | 部署 MySQL 8.0.46，执行 A/B/C、补扫模拟和交卷并发实验，记录实测结果 | 为自动交卷触发方式提供 MySQL 8 证据 |
+| 2026-12-01 | 归属统一为「主执行 钱斓轩 / 复核 李昕彤」；库名表述区分历史 `spike` 与当前 `sp03_probe` | 按 PR #64 评审意见消除与 `plan.md`、v0.3 变更记录的矛盾 |

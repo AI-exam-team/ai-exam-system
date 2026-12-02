@@ -19,8 +19,8 @@
 | 编号 | 主题 | 负责人 | 时间盒 | 目录 | 结论去向 |
 | --- | --- | --- | --- | --- | --- |
 | SP-01 | DeepSeek 结构化评分输出、延迟与费用 | 左恩东（主执行） / 王麒博（复核） | 1 天 | `docs/spike/spike-deepseek-grading/` | 实测已提交 PR #52，待评审；数据见 PR 与专项 README |
-| SP-02 | MySQL 并发交卷幂等 | 主执行 钱斓轩 / 复核 李昕彤 | 0.5 天 | `docs/spike/spike-mysql-submit-idempotency/` | 已完成；MySQL 8.0.37，50 并发 × 10 轮，见专项 README |
-| SP-03 | 自动交卷触发方式与调度漂移 | 主执行 李昕彤 / 复核 钱斓轩 | 0.5 天 | `docs/spike/spike-auto-submit-trigger/` | 已完成；PowerShell 驱动 MySQL 8.0.46，非 Spring `@Scheduled`，见专项 README |
+| SP-02 | MySQL 并发交卷幂等 | 主执行 钱斓轩 / 复核 李昕彤 | 0.5 天 | `docs/spike/spike-mysql-submit-idempotency/` | 已完成；MySQL 8.0.37，50 并发 × 10 轮，见专项 README（原始 CSV 与脚本未入库，可复核性限于专项 README 记录） |
+| SP-03 | 自动交卷触发方式与调度漂移 | 主执行 钱斓轩 / 复核 李昕彤 | 0.5 天 | `docs/spike/spike-auto-submit-trigger/` | 已完成；PowerShell 驱动 MySQL 8.0.46，非 Spring `@Scheduled`，见专项 README |
 | SP-04 | 长文本答案与 utf8mb4 存储 | 主执行 周裔 / 复核 孙宇萱 | 0.5 天 | `docs/spike/spike-mysql-text-storage/` | 已完成；MySQL 8，推荐 `MEDIUMTEXT`，见专项 README |
 
 本计划为第 8 周历史计划。当前进度以本文件总览表和各专项 README 为准；SP-01 仍需完成 PR #52 评审。
@@ -192,3 +192,4 @@
 | v0.3 | 2026-11-18 | 钱斓轩 | SP-02/SP-03 实验完成并回填结论；SP-03 主执行改为钱斓轩 / 复核李昕彤 |
 | v0.4 | 2026-11-18 | 周裔 | 完成 SP-04 长文本存储实验并回填结论；明确 MySQL 8 推荐使用 `MEDIUMTEXT`，字符截断情况已在 README 留痕 |
 | v0.5 | 2026-11-28 | 李昕彤 | 按已归档证据同步 SP-02/03/04 完成状态，并标记 SP-01 的 PR #52 评审状态；注明本文件为第 8 周历史计划 |
+| v0.6 | 2026-12-01 | 李昕彤 | 按 PR #64 评审意见：SP-03 归属统一为「主执行 钱斓轩 / 复核 李昕彤」（与 v0.3 变更记录、认领记录及专项 README 一致）；SP-02 标注原始 CSV 与脚本未入库，可复核性限于 README 记录 |

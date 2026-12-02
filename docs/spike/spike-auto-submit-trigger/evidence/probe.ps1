@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $script:mysql = 'D:\SQL2022\mysql8\mysql-8.0.46-winx64\bin\mysql.exe'
 if (-not $env:MYSQL_PWD) { throw 'Set MYSQL_PWD in this PowerShell session before running the probe.' }
 $script:database = 'sp03_probe'
+$script:dbUser = if ($env:SP03_DB_USER) { $env:SP03_DB_USER } else { 'root' }
 if ($env:SP03_ALLOW_DESTRUCTIVE_RESET -cne 'YES') {
   throw 'This probe resets tables. Create the dedicated sp03_probe database, then set SP03_ALLOW_DESTRUCTIVE_RESET=YES to acknowledge the reset.'
 }
@@ -12,7 +13,7 @@ $script:logPath = Join-Path $script:runEvidence 'scan.txt'
 $rounds = [System.Collections.Generic.List[object]]::new()
 
 function Invoke-Db([string]$sql) {
-  $out = @(& $script:mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root "--database=$script:database" --batch --skip-column-names -e $sql 2>&1)
+  $out = @(& $script:mysql --protocol=TCP --host=127.0.0.1 --port=3306 "--user=$script:dbUser" "--database=$script:database" --batch --skip-column-names -e $sql 2>&1)
   if ($LASTEXITCODE -ne 0) { throw "MySQL command failed: $($out -join ' ')" }
   return ($out -join "`n").Trim()
 }
@@ -117,5 +118,6 @@ $restartPaper = Invoke-Db "SELECT status FROM papers WHERE id='sp03-restart';"
 $rounds.Add([pscustomobject]@{ Round='4'; Plan='Restart'; DraftTotal=10; CompletedByEndAtPlus60=$restart.Submitted; RepeatedMigrations=0; ZeroPaperClosed='n/a'; RestartRescan="$restartPaper on first scan; draft=$($restart.Draft)"; Notes="first scan at endAt+30s; auto=$($restart.Auto); wrongSubmittedAt=$($restart.WrongSubmittedAt)" })
 
 $rounds | Export-Csv -LiteralPath (Join-Path $script:runEvidence 'rounds.csv') -NoTypeInformation -Encoding utf8
+Remove-Item Env:\MYSQL_PWD -ErrorAction SilentlyContinue
 Write-Output "version=$version"
 $rounds | Format-Table -AutoSize
