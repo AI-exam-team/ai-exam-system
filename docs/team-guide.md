@@ -368,7 +368,7 @@ git push -u origin HEAD
 
 - MVP1 任务状态、负责人和验收条件：[`plans/mvp1-plan.md`](../plans/mvp1-plan.md)。
 - 当前模块负责人和评审约定：[`plans/module-ownership.md`](../plans/module-ownership.md) 与 [`plans/roles.md`](../plans/roles.md)。
-- SP-01 实测证据 PR：[#52](https://github.com/AI-exam-team/ai-exam-system/pull/52)，仍待完成评审。
+- SP-01 实测证据 PR：[#52](https://github.com/AI-exam-team/ai-exam-system/pull/52)，已于 2026-12-03 合入。
 - `.github/CODEOWNERS` 中的前端负责人仍待小组确认；确认前不要把占位名当作有效 owner。
 - `main` 分支保护与 CI 是否已在 GitHub 设置中启用，应由仓库管理员核实；文档要求本身不代表远端门禁已经生效。
 - 第 6 周验收和空 PR 演练仅作为历史记录，见 [`docs/week6-acceptance.md`](./week6-acceptance.md) 与 [`docs/pr-rehearsal.md`](./pr-rehearsal.md)。
