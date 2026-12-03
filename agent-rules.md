@@ -52,11 +52,11 @@
 
 | 范围 | 负责人 | 说明 |
 | --- | --- | --- |
-| `src/modules/qbank/` | 题库与组卷组 | 题目、评分点、组卷 |
-| `src/modules/exam/` | 在线考试组 | 考试发布、作答、答卷 |
-| `src/modules/grading/` | AI 阅卷组 | DeepSeek 调用、初评、教师复核 |
+| `src/main/java/com/aiexam/modules/qbank/` | 题库与组卷组 | 题目、评分点、组卷 |
+| `src/main/java/com/aiexam/modules/exam/` | 在线考试组 | 考试发布、作答、答卷 |
+| `src/main/java/com/aiexam/modules/grading/` | AI 阅卷组 | DeepSeek 调用、初评、教师复核 |
 | `context.md`、`agent-rules.md`、`spec/`、`adr/`、`plans/` | 集成负责人 | 契约与计划，独立 PR 修改 |
-| `src/main/`、`src/frontend/`、`tests/`、`.github/`、根目录配置 | 集成负责人（前端目录由前端负责人） | 公共代码与协作配置 |
+| `src/main/java/com/aiexam/auth/`、`src/frontend/`、`tests/`、`.github/`、根目录配置 | 集成负责人（前端目录由前端负责人） | 集成横切能力与协作配置 |
 | `docs/spike/` | 集成负责人 | 技术探针 |
 
 **AR-2.6** 任何成员（含其使用的 AI）不得修改非本人负责范围的文件；确需修改时，先由双方 owner 在 Issue 中达成一致，跨模块再按 AR-2.4 更新契约。
@@ -112,7 +112,7 @@
 
 **PR-4.7** 同一 PR 只解决一个 Issue，不夹带无关格式化、重命名或依赖升级。
 
-**PR-4.8** 合并前 PR 模板“评审清单”全部勾选；接入 CI 后，CI 必须通过；第 6 周无 CI 时由评审人人工核对。
+**PR-4.8** 合并前 PR 模板“评审清单”全部勾选；接入 CI 后，CI 必须通过；无 CI 时由评审人人工核对。
 
 **PR-4.9** 合并方式统一使用 squash merge，保持 `main` 线性历史；合并后删除源分支。
 
@@ -122,7 +122,7 @@
 
 ## 5. 禁止事项（本周红线与通用禁令）
 
-**NR-5.1** 第 6 周内禁止向 `src/`、`tests/` 提交任何正式业务代码或测试实现；本周验证性代码只允许放在 `docs/spike/`，且须符合 `docs/spike/README.md`。
+**NR-5.1** 第 10 周起，已解锁任务（T1、T2）可在对应任务分支提交 `src/`、`tests/` 实现；未解锁任务不得提前实现。探针验证性代码仍只允许放在 `docs/spike/`，且须符合 `docs/spike/README.md`。
 
 **NR-5.2** 禁止引入未列入技术栈的依赖。技术栈为：Vue 3、Java 21、Spring Boot 4.1、MySQL 8、DeepSeek OpenAI 兼容接口、JWT、Docker，以及集成负责人明确批准的测试工具。新增依赖须先提交 ADR 并获批。
 
@@ -140,7 +140,7 @@
 
 **NR-5.9** 禁止在 PR/Issue 中粘贴未脱敏的日志、Token、个人信息。
 
-> **核验**：第 6 周 PR 检查文件路径；`git diff` 中检索密钥模式（`sk-`、`password=`、`secret`）；依赖清单对照技术栈；Non-Goals 关键词对照 PR 内容；审查 reviewer 是否为人类且非作者。
+> **核验**：PR 检查文件路径；`git diff` 中检索密钥模式（`sk-`、`password=`、`secret`）；依赖清单对照技术栈；Non-Goals 关键词对照 PR 内容；审查 reviewer 是否为人类且非作者。
 
 ---
 
