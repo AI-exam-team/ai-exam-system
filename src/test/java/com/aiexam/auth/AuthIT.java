@@ -7,17 +7,23 @@ import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
+import jakarta.servlet.ServletException;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,7 +36,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(AuthIT.DownstreamErrorConfig.class)
 class AuthIT {
+
+    @TestConfiguration
+    @Import(DownstreamErrorController.class)
+    static class DownstreamErrorConfig {
+    }
+
+    @RestController
+    static class DownstreamErrorController {
+        @GetMapping("/api/v1/test/downstream-error")
+        String boom() {
+            throw new IllegalStateException("boom");
+        }
+    }
 
     private static final String JWT_SECRET = UUID.randomUUID().toString() + UUID.randomUUID();
     private static final String TEACHER_PASSWORD = UUID.randomUUID().toString();
@@ -163,6 +183,14 @@ class AuthIT {
                         .content("{\"createdBy\":\"attacker\",\"studentId\":\"student1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.publishedBy").value(teacherUserId));
+    }
+
+    /** 鉴权过滤器只处理认证；下游异常不得被改写成 401。 */
+    @Test
+    void downstreamExceptionIsNotRewrittenAsUnauthorized() {
+        assertThrows(ServletException.class, () ->
+                mockMvc.perform(get("/api/v1/test/downstream-error")
+                        .header("Authorization", "Bearer " + teacherToken)));
     }
 
     /** E42-5 跨模块接口携带 JWT 联调通过，缺失 token 一律 401。 */

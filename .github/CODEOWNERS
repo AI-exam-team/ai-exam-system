@@ -16,13 +16,15 @@
 /adr/                               @Eternity1022
 /plans/                             @Eternity1022
 
-# 模块路由（按目录）
+# 后端公共代码：先设默认，后续更具体的模块规则覆盖
+/src/main/                          @Eternity1022
+
+# 模块路由（按目录；后出现优先）
 /src/main/java/com/aiexam/modules/qbank/   @sun-yx24 @causalwill
 /src/main/java/com/aiexam/modules/exam/    @Ransoo-1019 @Eternity1022
 /src/main/java/com/aiexam/modules/grading/ @MoLuoOVO @aawebai
 
-# 前端与后端公共代码
-/src/main/                          @Eternity1022
+# 前端
 /src/frontend/                      @TODO-replace-frontend-team
 
 # 测试

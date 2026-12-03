@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().endsWith("/api/v1/auth/login");
+        return (request.getContextPath() + "/api/v1/auth/login").equals(request.getRequestURI());
     }
 
     @Override
@@ -41,18 +41,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             writeUnauthorized(response);
             return;
         }
+        User user;
         try {
             Claims claims = jwtService.parse(header.substring("Bearer ".length()));
-            User user = users.findById(claims.getSubject()).orElse(null);
-            if (user == null) {
-                writeUnauthorized(response);
-                return;
-            }
-            request.setAttribute(AUTH_USER_ATTRIBUTE, user);
-            chain.doFilter(request, response);
+            user = users.findById(claims.getSubject()).orElse(null);
         } catch (Exception ex) {
             writeUnauthorized(response);
+            return;
         }
+        if (user == null) {
+            writeUnauthorized(response);
+            return;
+        }
+        request.setAttribute(AUTH_USER_ATTRIBUTE, user);
+        // 认证通过后才进入下游；下游异常不得被本过滤器改写为 401
+        chain.doFilter(request, response);
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws IOException {

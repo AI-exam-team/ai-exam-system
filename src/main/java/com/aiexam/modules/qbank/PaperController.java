@@ -1,4 +1,4 @@
-package com.aiexam.modules.paper;
+package com.aiexam.modules.qbank;
 
 import java.util.List;
 import java.util.Map;
