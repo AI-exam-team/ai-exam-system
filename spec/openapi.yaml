@@ -3,12 +3,11 @@ info:
   title: AI Exam System API - Grading
   version: 0.3.0
   description: >-
-    MVP1 grading endpoints. This is a review draft for the grading module;
-    dated 2026-11-28 and associated with Issue #33. The integration lead has
-    selected these candidate defaults; grading and exam module review is pending.
+    MVP1 grading endpoints. Frozen on 2026-12-03 after grading and exam module
+    review; associated with Issue #33, with SP-01 evidence merged via PR #52.
     qbank and exam endpoints will be added after their contracts are frozen.
   x-owner: Integration and grading module reviewers
-  x-status: Review draft; not frozen
+  x-status: Frozen (2026-12-03)
   x-issue: https://github.com/AI-exam-team/ai-exam-system/issues/33
 servers:
   - url: /

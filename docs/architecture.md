@@ -134,7 +134,7 @@ qbank  ◄──── exam  ◄──── grading
 
 ### 5.1 错误码
 
-已冻结错误码见相应契约版本。以下 grading 错误码为 `spec/contract-v0.3.md` 的候选扩展，待 grading / exam 模块评审后生效：
+已冻结错误码见相应契约版本。以下 grading 错误码由 `spec/contract-v0.3.md`（2026-12-03 已冻结）定义：
 
 | 错误码 | HTTP | 场景 | 产生模块 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -878,13 +878,13 @@ qbank  ◄──── exam  ◄──── grading
 | POST | `/api/v1/papers/{id}/grades/publish` | Paper.CLOSED 且至少一份答卷全部复核后发布 | 200 `GradePublication`（重复请求返回原记录） | 409 `PAPER_NOT_CLOSED` / `NO_SUBMITTED_ANSWER_SHEETS` / `GRADE_NOT_FULLY_REVIEWED`、403 |
 | GET | `/api/v1/my/grades/{paperId}` | 学生查本人成绩 | 200 `PublishedGrade` | 403 `SCORE_NOT_PUBLISHED`、404 |
 
-> 候选规则：仅提供逐题 API；整卷入口由前端逐题调用，单题分别显示状态与失败，并作为幂等 / 重试单位。待 grading 组评审。
+> 规则：仅提供逐题 API；整卷入口由前端逐题调用，单题分别显示状态与失败，并作为幂等 / 重试单位。已随契约 v0.3 于 2026-12-03 评审通过。
 
 #### 6.4.1 通用请求与响应约定
 
 - 路径 ID 均为非空字符串。以下接口无查询参数，除复核外无请求体。身份和角色只取自 JWT，不接受客户端传入 studentId、createdBy 或 reviewedBy。
 - 所有接口：JWT 缺失、无效或过期返回 401 UNAUTHORIZED；角色不符或资源不归属本人返回 403 FORBIDDEN；路径参数或请求体格式非法返回 400 VALIDATION_ERROR。错误体至少包含 { code: string, message: string }，并可包含统一响应约定中的 requestId。
-- grading API 的评审草案见 [`spec/openapi.yaml`](../spec/openapi.yaml)，错误码与持久化语义见 [`spec/contract-v0.3.md`](../spec/contract-v0.3.md)。待 grading / exam owner 评审后冻结。时间字段为带偏移量的 ISO 8601 字符串；以下 nullable 字段未产生时返回 null，空集合返回 []。
+- grading API 定义见 [`spec/openapi.yaml`](../spec/openapi.yaml)，错误码与持久化语义见 [`spec/contract-v0.3.md`](../spec/contract-v0.3.md)，已于 2026-12-03 冻结。时间字段为带偏移量的 ISO 8601 字符串；以下 nullable 字段未产生时返回 null，空集合返回 []。
 
 | 类型 | 字段及类型 |
 | --- | --- |
@@ -1037,7 +1037,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- | --- |
 | ADR-001 | 已发布试卷取题目快照还是引用（基线快照 + 发布冻结） | C-01 | 孙宇萱（qbank） | 已接受（2026-11-23） |
 | ADR-002 | 交卷并发与自动交卷幂等 | C-03 | 钱斓轩（exam） | 已接受（2026-11-23） |
-| ADR-003 | AI 初评调用、超时重试与幂等 | C-06、G-08 | 李昕彤 + grading | 候选方案待 grading / exam 评审 |
+| ADR-003 | AI 初评调用、超时重试与幂等 | C-06、G-08 | 李昕彤 + grading | 已接受（2026-12-03） |
 | ADR-004 | Paper 发布/关闭的跨模块写路径（qbank 受控命令） | Q-1 | 李昕彤 | 已接受（2026-11-23） |
 
 仍在开放的问题：

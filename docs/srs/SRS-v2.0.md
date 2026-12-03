@@ -7,7 +7,7 @@
 | 日期 | 2026-12-01 |
 | 负责人 | 李昕彤（集成与契约） |
 | 关联任务 | 第 8 周 SRS 更新 |
-| 依据 | `context.md` v0.1；`spec/mvp1-scope.md` v0.1；`spec/contract-v0.1.md`；`spec/module-01-qbank.md` v0.2；`spec/module-02-exam.md` v0.2；`spec/module-03-grading.md` v0.2（评审中）；`docs/architecture.md` v0.1（第 8 周架构 PR）；`adr/ADR-001-qbank-snapshot.md`（已接受，2026-11-23）；`adr/ADR-004-paper-lifecycle-write-path.md`（已接受，2026-11-23）；`adr/ADR-003`（提议，待 grading / exam 评审） |
+| 依据 | `context.md` v0.1；`spec/mvp1-scope.md` v0.1；`spec/contract-v0.1.md`；`spec/module-01-qbank.md` v0.2；`spec/module-02-exam.md` v0.2；`spec/module-03-grading.md` v0.2（评审中）；`docs/architecture.md` v0.1（第 8 周架构 PR）；`adr/ADR-001-qbank-snapshot.md`（已接受，2026-11-23）；`adr/ADR-004-paper-lifecycle-write-path.md`（已接受，2026-11-23）；`adr/ADR-003`（已接受，2026-12-03） |
 | 历史版本 | `docs/reference/AI智能考试系统_SRS_v1.3_架构导读优化稿.docx`（只读归档，仅作参考） |
 
 > **文档定位**：本文件是第 8 周的需求汇总视图，替代 v1.3 作为团队当前需求基线。
@@ -722,7 +722,7 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 | C-03 | 交卷并发与自动交卷幂等的具体实现 | exam 实现与测试 | 钱斓轩 | ADR-002 | 待决议 |
 | C-04 | AI 输出 JSON 物理字段、校验 schema、同步/异步表达 | grading 接口冻结 | 王麒博 + 李昕彤 | ADR-003 / SP-01 | 待决议 |
 | C-05 | 成绩发布职责归属 | 模块边界 | 李昕彤 + 左恩东 | 已暂定 grading，需评审确认 | 待确认 |
-| C-06 | AI 调用超时、重试、PENDING 重复请求、迟到响应 | 幂等与费用 | 左恩东 + 李昕彤 | ADR-003（提议） | 评审中 |
+| C-06 | AI 调用超时、重试、PENDING 重复请求、迟到响应 | 幂等与费用 | 左恩东 + 李昕彤 | ADR-003（已接受，2026-12-03） | 已接受 |
 | G-01 | 成绩发布是否必须等考试 `CLOSED`？零份已提交答卷能否发布？ | 发布规则 | 钱斓轩 + 左恩东 + 李昕彤 | 接口冻结前 | 待决议 |
 | G-02 | 发布后是否允许改分、撤回或重新发布？ | 成绩更正流程 | 左恩东 + 李昕彤 | 发布规则冻结前 | 待决议 |
 | G-03 | 错误码补齐（草稿触发评分、非法确认分、非超时服务错误等） | 接口契约 | 李昕彤 + grading | 契约 v0.2 | 待决议 |
@@ -778,7 +778,7 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 6. `spec/module-03-grading.md` v0.2（评审中）— AI 阅卷与教师复核。
 7. `docs/architecture.md` v0.1（第 8 周架构 PR）— 模块边界、依赖、接口清单与数据流。
 8. `docs/dependency.md` v0.1（第 8 周架构 PR）— 依赖与风险分析。
-9. `adr/ADR-003-grading-ai-invocation-and-idempotency.md`（提议，待 grading / exam 评审）— AI 调用与幂等。
+9. `adr/ADR-003-grading-ai-invocation-and-idempotency.md`（已接受，2026-12-03）— AI 调用与幂等。
 10. `adr/ADR-001-qbank-snapshot.md`（已接受，2026-11-23）— 题目基线快照、发布冻结与锁题策略。
 11. `adr/ADR-004-paper-lifecycle-write-path.md`（已接受，2026-11-23）— Paper 发布/关闭的 qbank 受控命令与到期试卷扫描。
 12. `docs/reference/AI智能考试系统_SRS_v1.3_架构导读优化稿.docx` — 历史版本，仅作参考。
