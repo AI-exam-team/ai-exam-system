@@ -17,9 +17,9 @@
 /plans/                             @Eternity1022
 
 # 模块路由（按目录）
-/src/modules/qbank/                 @sun-yx24 @causalwill
-/src/modules/exam/                  @Ransoo-1019 @Eternity1022
-/src/modules/grading/               @MoLuoOVO @aawebai
+/src/main/java/com/aiexam/modules/qbank/   @sun-yx24 @causalwill
+/src/main/java/com/aiexam/modules/exam/    @Ransoo-1019 @Eternity1022
+/src/main/java/com/aiexam/modules/grading/ @MoLuoOVO @aawebai
 
 # 前端与后端公共代码
 /src/main/                          @Eternity1022

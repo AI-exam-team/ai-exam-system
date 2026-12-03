@@ -1,0 +1,10 @@
+app:
+  auth:
+    jwt:
+      secret: ${AUTH_JWT_SECRET:}
+      expiry-seconds: ${AUTH_JWT_EXPIRY_SECONDS:7200}
+    bootstrap:
+      teacher-username: ${APP_BOOTSTRAP_TEACHER_USERNAME:}
+      teacher-password: ${APP_BOOTSTRAP_TEACHER_PASSWORD:}
+      student-username: ${APP_BOOTSTRAP_STUDENT_USERNAME:}
+      student-password: ${APP_BOOTSTRAP_STUDENT_PASSWORD:}

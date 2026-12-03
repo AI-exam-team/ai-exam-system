@@ -12,13 +12,13 @@
 2. `agent-rules.md` — AI 开发契约（强制）
 3. `spec/README.md` → `spec/spec-v0.1.md` → 相关模块 spec / ADR
 
-## 本周红线（第 6 周）
+## 本周红线（第 10 周）
 
-- 禁止编写或提交任何正式业务代码；`src/`、`tests/` 只保留占位。
-- 只允许在 `docs/spike/` 写验证性代码，且须遵守 `docs/spike/README.md`。
+- 第 10 周只解锁 T1、T2 任务：可在各自任务分支实现 `src/`、`tests/`；其余任务未解锁前不得提前开发。
+- 探针验证代码仍只允许放在 `docs/spike/`，且须遵守 `docs/spike/README.md`。
 - 禁止修改他人模块；跨模块改动先改 spec/ADR。
 - 禁止硬编码密钥、API Key、口令；不提交 `.env`。
-- 不 push 远端、不直接提交 `main`。
+- 不直接提交 `main`；一律通过 PR 合并。
 
 ## 关键 Non-Goals（不得扩展）
 
