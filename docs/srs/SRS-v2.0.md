@@ -2,18 +2,18 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v2.0（按当前锁定范围重写） |
+| 版本 | v2.0-r2（同步 ADR 状态） |
 | 状态 | 草案（待三组评审） |
-| 日期 | 2026-11-17 |
+| 日期 | 2026-12-01 |
 | 负责人 | 李昕彤（集成与契约） |
 | 关联任务 | 第 8 周 SRS 更新 |
-| 依据 | `context.md` v0.1；`spec/mvp1-scope.md` v0.1；`spec/contract-v0.1.md`；`spec/module-01-qbank.md` v0.2；`spec/module-02-exam.md` v0.2；`spec/module-03-grading.md` v0.2（评审中）；`docs/architecture.md` v0.1（第 8 周架构 PR）；`adr/ADR-001-qbank-snapshot.md`（提议）；`adr/ADR-004-paper-lifecycle-write-path.md`（提议）；`adr/ADR-003`（提议，随第 8 周架构 PR 合入） |
+| 依据 | `context.md` v0.1；`spec/mvp1-scope.md` v0.1；`spec/contract-v0.1.md`；`spec/module-01-qbank.md` v0.2；`spec/module-02-exam.md` v0.2；`spec/module-03-grading.md` v0.3（已评审通过，2026-12-03）；`docs/architecture.md` v0.1（第 8 周架构 PR）；`adr/ADR-001-qbank-snapshot.md`（已接受，2026-11-23）；`adr/ADR-004-paper-lifecycle-write-path.md`（已接受，2026-11-23）；`adr/ADR-003`（已接受，2026-12-03） |
 | 历史版本 | `docs/reference/AI智能考试系统_SRS_v1.3_架构导读优化稿.docx`（只读归档，仅作参考） |
 
 > **文档定位**：本文件是第 8 周的需求汇总视图，替代 v1.3 作为团队当前需求基线。
 > 发现冲突时，优先级为：`context.md` → `spec/` → 本文件 → `docs/reference/` 中的 v1.3。
 > 本文件不写生产代码；模块内部实现细节、类名与数据库物理表结构不在本文冻结范围。
-> **合入顺序**：本文件引用第 8 周架构产出（`docs/architecture.md`、ADR-003）以及 ADR-001（提议）；应在对应 PR 合入后再合并；在合入前，相关路径可能尚不存在。
+> **合入顺序**：本文件引用第 8 周架构产出（`docs/architecture.md`、ADR-003）以及 ADR-001 / ADR-004；ADR-001、ADR-004 已于 2026-11-23 接受，ADR-003 仍为提议。
 
 ---
 
@@ -235,7 +235,7 @@ grading（AI 建议分 → 教师复核 → 成绩发布）
 | FR-08 | 组卷 | 教师 | 从本人 `ACTIVE` 题目中选题；维护顺序；单题分值继承题目 `totalScore`，组卷时不可修改；保存为 `DRAFT` | 使用非 `ACTIVE` 题目 409；分值不一致 409 `PAPER_SCORE_MISMATCH` |
 | FR-09 | 试卷草稿与总分校验 | 教师 | 试卷至少 1 题；`totalScore` 等于各题分值之和；本阶段不设置 `startAt/endAt`，由 exam 发布时设置；组卷时保存基线快照 | 空试卷 409 `EMPTY_PAPER`；总分不一致 409 `PAPER_SCORE_MISMATCH` |
 
-> **快照补充（ADR-001 提议）**：草稿阶段提供只读对比接口（前端第 10 周实现），用于查看组卷时的基线快照与当前题目差异；发布时基线快照随 `Paper.status=PUBLISHED` 冻结为正式快照。评审通过前不作为已冻结需求。
+> **快照补充（ADR-001 已接受，2026-11-23）**：草稿阶段提供只读对比接口（前端第 10 周实现），用于查看组卷时的基线快照与当前题目差异；发布时基线快照随 `Paper.status=PUBLISHED` 冻结为正式快照，自 ADR-001 接受起生效。
 
 ### 3.4 考试发布（exam）
 
@@ -519,7 +519,7 @@ AI 超时 / 非法 JSON / 评分点不匹配 / 分数越界
 | `Question` 题目 | 简答或论述题 | `id`、`type`、`stem`、`referenceAnswer`、`rubric[]`、`totalScore`、`status`、`createdBy`、时间戳 | qbank → qbank / grading |
 | `RubricItem` 评分点 | 可独立判定的得分要点 | `id`、`questionId`、`description`、`score`、`order` | qbank → grading |
 | `Paper` 试卷 | 一份试卷即一场考试 | `id`、`title`、`items[]`、`totalScore`、`status`、`startAt`、`endAt`、`publishedAt`、`createdBy` | qbank → exam |
-| `PaperItem` 组卷明细 | 试卷内题目顺序、分值与基线快照 | `questionId`、`order`、`score`（等于题目总分）；快照字段：`type`、`stem`、`referenceAnswer`、`totalScore`、`rubric[]`（待 ADR-001 通过） | qbank → exam |
+| `PaperItem` 组卷明细 | 试卷内题目顺序、分值与基线快照 | `questionId`、`order`、`score`（等于题目总分）；快照字段：`type`、`stem`、`referenceAnswer`、`totalScore`、`rubric[]`（ADR-001 已接受） | qbank → exam |
 | `AnswerSheet` 答卷 | 一名学生的一次作答 | `id`、`paperId`、`studentId`、`answers[]`、`status`、`startedAt`、`submittedAt`、`submitType`、`finalScore` | exam → grading |
 | `Answer` 逐题答案 | 学生对某题的作答 | `questionId`、`content`、`savedAt` | exam → grading |
 | `GradeResult` 评分结果 | 一道题的 AI 与教师结果 | `id`、`answerSheetId`、`questionId`、`aiStatus`、`rubricHits[]`、`aiScore`、`aiReason`、`reviewedScore`、`reviewComment`、`reviewedBy`、`reviewedAt`、审计字段 | grading → 教师 / 学生 |
@@ -581,7 +581,7 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 | DC-10 | 成绩发布前不得写入 `finalScore`；发布后 `finalScore` 等于各题 `reviewedScore` 之和 |
 | DC-11 | 成绩发布前学生不可见任何分值；发布后仅本人可见 |
 | DC-12 | 密码 BCrypt 存储；时间字段一律服务端生成 |
-| DC-13 | 组卷时保存基线快照，发布时随 `Paper.status=PUBLISHED` 冻结为正式快照；下游只读快照（ADR-001 提议，待评审通过后生效） |
+| DC-13 | 组卷时保存基线快照，发布时随 `Paper.status=PUBLISHED` 冻结为正式快照；下游只读快照（ADR-001 已接受，2026-11-23） |
 | DC-14 | 题目被任一 `PUBLISHED` 试卷引用时禁止修改，返回 409 `QUESTION_ALREADY_USED`（锁题策略，待契约 v0.2 登记） |
 | DC-15 | Paper 的发布/关闭由 qbank 的受控命令执行，exam 不直接写 qbank 表；自动交卷扫描以到期试卷为起点（ADR-004） |
 
@@ -597,13 +597,13 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 
 ### 7.5 数据版本与历史一致性
 
-已发布试卷的结构、分值与时间窗口不可修改。题目本体与评分点的历史取值由 **C-01 / ADR-001** 处理，当前提案为：
+已发布试卷的结构、分值与时间窗口不可修改。题目本体与评分点的历史取值由 **C-01 / ADR-001** 处理，ADR-001 已接受（2026-11-23），采用方案：
 
 - **方案 A**：动态引用题目当前版本（不采用，历史会漂移）；
-- **方案 B（提议）**：组卷时保存基线快照，草稿阶段提供只读对比；发布时基线快照随 `Paper.status=PUBLISHED` 冻结为正式快照，下游只读快照；
+- **方案 B（已采用，ADR-001）**：组卷时保存基线快照，草稿阶段提供只读对比；发布时基线快照随 `Paper.status=PUBLISHED` 冻结为正式快照，下游只读快照；
 - **方案 C**：版本号 + 历史查询（属 v2，触碰 MVP1 Non-Goals）。
 
-配套的锁题策略：题目被任一 `PUBLISHED` 试卷引用时禁止修改，返回 409 `QUESTION_ALREADY_USED`。ADR-001 通过前，任何实现不得把方案 B 或锁题策略当作已冻结需求；`architecture.md` 6.2 的相关行为同样标注为待决议。
+配套的锁题策略：题目被任一 `PUBLISHED` 试卷引用时禁止修改，返回 409 `QUESTION_ALREADY_USED`。方案 B 与锁题策略自 ADR-001 接受（2026-11-23）起生效；`architecture.md` 6.2 已同步。
 
 ---
 
@@ -716,16 +716,16 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 
 | 编号 | 问题 | 影响 | 负责人 | 计划 / 依据 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| C-01 | 已发布试卷取题目快照还是动态引用？历史试卷、答卷、评分结果取哪一版？ | 题目修改后历史一致性 | 孙宇萱 + 李昕彤 | ADR-001（提议：基线快照 + 发布冻结） | 评审中 |
-| Q-1 | Paper 发布/关闭的跨模块写路径 | 发布与自动交卷关闭 | 李昕彤 + 孙宇萱 / 钱斓轩 | ADR-004（提议：qbank 受控命令） | 评审中 |
+| C-01 | 已发布试卷取题目快照还是动态引用？历史试卷、答卷、评分结果取哪一版？ | 题目修改后历史一致性 | 孙宇萱 + 李昕彤 | ADR-001（已接受：基线快照 + 发布冻结） | 已接受（2026-11-23） |
+| Q-1 | Paper 发布/关闭的跨模块写路径 | 发布与自动交卷关闭 | 李昕彤 + 孙宇萱 / 钱斓轩 | ADR-004（已接受：qbank 受控命令） | 已接受（2026-11-23） |
 | C-02 | ID 格式与生成方式（UUID / 雪花 / 自增） | 接口与数据库设计 | 李昕彤 | 第 8 周 ADR 或架构附录 | 待决议 |
 | C-03 | 交卷并发与自动交卷幂等的具体实现 | exam 实现与测试 | 钱斓轩 | ADR-002 | 待决议 |
-| C-04 | AI 输出 JSON 物理字段、校验 schema、同步/异步表达 | grading 接口冻结 | 王麒博 + 李昕彤 | ADR-003 / SP-01 | 待决议 |
+| C-04 | AI 输出 JSON 物理字段、校验 schema、同步/异步表达 | grading 接口冻结 | 王麒博 + 李昕彤 | ADR-003 / SP-01（契约 v0.3 已冻结；完整 schema 复测待 C-04） | 已定（2026-12-03） |
 | C-05 | 成绩发布职责归属 | 模块边界 | 李昕彤 + 左恩东 | 已暂定 grading，需评审确认 | 待确认 |
-| C-06 | AI 调用超时、重试、PENDING 重复请求、迟到响应 | 幂等与费用 | 左恩东 + 李昕彤 | ADR-003（提议） | 评审中 |
-| G-01 | 成绩发布是否必须等考试 `CLOSED`？零份已提交答卷能否发布？ | 发布规则 | 钱斓轩 + 左恩东 + 李昕彤 | 接口冻结前 | 待决议 |
-| G-02 | 发布后是否允许改分、撤回或重新发布？ | 成绩更正流程 | 左恩东 + 李昕彤 | 发布规则冻结前 | 待决议 |
-| G-03 | 错误码补齐（草稿触发评分、非法确认分、非超时服务错误等） | 接口契约 | 李昕彤 + grading | 契约 v0.2 | 待决议 |
+| C-06 | AI 调用超时、重试、PENDING 重复请求、迟到响应 | 幂等与费用 | 左恩东 + 李昕彤 | ADR-003（已接受，2026-12-03） | 已接受 |
+| G-01 | 成绩发布是否必须等考试 `CLOSED`？零份已提交答卷能否发布？ | 发布规则 | 钱斓轩 + 左恩东 + 李昕彤 | 契约 v0.3（必须 CLOSED，至少一份已提交答卷） | 已接受（2026-12-03） |
+| G-02 | 发布后是否允许改分、撤回或重新发布？ | 成绩更正流程 | 左恩东 + 李昕彤 | 契约 v0.3（发布后锁定，重复发布返回原时间） | 已接受（2026-12-03） |
+| G-03 | 错误码补齐（草稿触发评分、非法确认分、非超时服务错误等） | 接口契约 | 李昕彤 + grading | 契约 v0.3（20 项错误码） | 已接受（2026-12-03） |
 | G-04 | 空答案是否跳过模型？`NOT_STARTED` / `PENDING` 是否可直接人工评分？ | 评分流程 | 左恩东 | 模块冻结前 | 待决议 |
 | G-05 | 留痕粒度：是否需要「采纳 / 修改 / 驳回」动作字段？驳回是否必须写意见？ | 复核审计 | 左恩东 + 李昕彤 | 模块冻结前 | 待决议 |
 | G-06 | 成绩发布状态如何存储与判定？ | 发布可见性 | 李昕彤 + 左恩东 | 接口冻结前 | 待决议 |
@@ -775,12 +775,12 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 3. `spec/contract-v0.1.md` — 实体、字段、状态机、错误码、权限矩阵、校验规则。
 4. `spec/module-01-qbank.md` v0.2 — 题库与组卷。
 5. `spec/module-02-exam.md` v0.2 — 在线考试与答卷。
-6. `spec/module-03-grading.md` v0.2（评审中）— AI 阅卷与教师复核。
+6. `spec/module-03-grading.md` v0.3（已评审通过，2026-12-03）— AI 阅卷与教师复核。
 7. `docs/architecture.md` v0.1（第 8 周架构 PR）— 模块边界、依赖、接口清单与数据流。
 8. `docs/dependency.md` v0.1（第 8 周架构 PR）— 依赖与风险分析。
-9. `adr/ADR-003-grading-ai-invocation-and-idempotency.md`（提议，随第 8 周架构 PR 合入）— AI 调用与幂等。
-10. `adr/ADR-001-qbank-snapshot.md`（提议）— 题目基线快照、发布冻结与锁题策略。
-11. `adr/ADR-004-paper-lifecycle-write-path.md`（提议）— Paper 发布/关闭的 qbank 受控命令与到期试卷扫描。
+9. `adr/ADR-003-grading-ai-invocation-and-idempotency.md`（已接受，2026-12-03）— AI 调用与幂等。
+10. `adr/ADR-001-qbank-snapshot.md`（已接受，2026-11-23）— 题目基线快照、发布冻结与锁题策略。
+11. `adr/ADR-004-paper-lifecycle-write-path.md`（已接受，2026-11-23）— Paper 发布/关闭的 qbank 受控命令与到期试卷扫描。
 12. `docs/reference/AI智能考试系统_SRS_v1.3_架构导读优化稿.docx` — 历史版本，仅作参考。
 
 ### 10.4 修订记录
@@ -789,6 +789,7 @@ NOT_READY ──全部已提交答卷的每题均有 reviewedScore──► READ
 | --- | --- | --- | --- |
 | v2.0 | 2026-11-17 | 李昕彤 | 按当前锁定范围重写 SRS：两角色、仅主观题、三模块；重写功能需求 FR-01～FR-25、非功能需求、业务流程、接口、数据需求与验收标准；登记当前未决项与负责人；与 v1.3 的差异集中记录于 1.2 |
 | v2.0-r1 | 2026-11-18 | 李昕彤 | 同步 ADR-004：Paper 发布/关闭改为 qbank 受控命令；新增 `PAPER_NOT_DRAFT`、Q-1、DC-15 与跨模块命令说明 |
+| v2.0-r2 | 2026-12-01 | 李昕彤 | 同步 ADR 状态：ADR-001、ADR-004 标为已接受（2026-11-23）；ADR-003 保持提议；更新 C-01、Q-1、DC-13、7.5 与参考清单表述（Issue #68） |
 
 ### 10.5 文档维护任务
 
