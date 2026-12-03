@@ -27,14 +27,14 @@
 ## #46 补充核对依据（实现 AI 初评与结果复用）
 
 - **AC 绑定**：module-03-grading.md:66（AC-1）、:67（AC-2，主 AC）、:68（AC-3）。Issue #46 原文标注“module-03 AC-2（主 AC）”。
-- **风险绑定**：R-02（docs/dependency.md:96）“DeepSeek 超时、限流、响应慢”，应对为 30 秒超时 + 有限重试 + 失败转人工（ADR-003），登记责任人左恩东 / 王麒博，验证方式列为“SP-01 + grading NFR-4”。Issue #46 正文的风险绑定与此一致。
+- **风险绑定**：R-02（docs/dependency.md:97）“DeepSeek 超时、限流、响应慢”，应对为 30 秒超时 + 有限重试 + 失败转人工（ADR-003），登记责任人左恩东 / 王麒博，验证方式列为“SP-01 + grading NFR-4”。Issue #46 正文的风险绑定与此一致。
 - **证据核对（第 10 周待执行）**&#8203;：E46-1 → AC-1（GradeTriggerIT.onlySubmitted：DRAFT 答卷返回 4xx，模型调用数为 0，无有效评分记录，原答案不变；本人试卷的 SUBMITTED 答卷进入 PENDING）；E46-2 → AC-2（GradeTriggerIT.scoreByRubric：模型替身返回 R1 命中 6 分、R2 未命中 0 分；状态依次 NOT_STARTED → PENDING → SUCCEEDED；逐点 ID、命中、分数、理由与整体理由完整，aiScore=6，reviewedScore 为空，成绩未发布）；E46-3 → AC-3（GradeTriggerIT.reuseSucceeded，Issue 原标注为“AC-3，AC-13：T8 + T10 + T11 联测”：初评成功后重复触发并刷新，模型累计调用 1 次，同一答卷同一题只有 1 条 GradeResult，返回原建议，已有确认分不变）。三条用例名与 `-Dtest=` 写法一致。
 - **说明**：AC-1 中“DRAFT 拒绝的具体错误码”在 module-03-grading.md:66 标注“待第 6.3 节确认”，E46-1 写“返回 4xx”不绑定具体码，与 spec 现状一致。
 
 ## #50 补充核对依据（实现学生查分与访问隔离）
 
 - **AC 绑定**：module-03-grading.md:76（AC-11，主 AC）、:77（AC-12）。Issue #50 原文标注“module-03 AC-11（主 AC）”。
-- **风险绑定**：R-10（docs/dependency.md:104）“JWT 有效期与刷新策略未定（TBD-08）”，应对为“至少覆盖单场考试时长”，登记责任人李昕彤，验证方式为“配置评审 + 登录/过期测试”。Issue #50 正文写明与 #42 核对 JWT 有效期覆盖单场考试、联测失效凭证的 401 路径。
+- **风险绑定**：R-10（docs/dependency.md:105）“JWT 有效期与刷新策略未定（TBD-08）”，应对为“至少覆盖单场考试时长”，登记责任人李昕彤，验证方式为“配置评审 + 登录/过期测试”。Issue #50 正文写明与 #42 核对 JWT 有效期覆盖单场考试、联测失效凭证的 401 路径。
 - **证据核对（第 10 周待执行）**&#8203;：E50-1 → AC-11 发布前（ScoreViewIT.denyBeforePublication：S1 在整场发布前查询本人成绩，返回 403 SCORE_NOT_PUBLISHED，响应不含逐题分或总分）；E50-2 → AC-11 发布后（ScoreViewIT.showOwnReviewedScores：逐题确认分、复核意见及汇总分与本人记录一致；响应不含他人数据、aiScore、aiReason、rubricHits、参考答案或评分点）；E50-3 → AC-12 越权（ScoreViewIT.denyCrossAccount：S2 请求 S1 成绩，T2 访问、复核或发布 T1 的数据，均返回 403 FORBIDDEN，不泄露目标数据，模型调用数、复核和发布记录不变）；E50-4 → AC-12 失效凭证与不存在资源（ScoreViewIT.rejectExpiredOrMissing：失效 JWT 返回 401 UNAUTHORIZED，有权限的 T1 请求不存在的答卷返回 404 ANSWER_SHEET_NOT_FOUND，均无目标数据、模型调用或写入）。
 - **说明**：AC-12 的 When 列共列四类场景（S2 访问 S1 结果；T2 访问 / 复核 / 发布 T1 数据；失效 JWT 请求；T1 请求不存在答卷），E50-3 覆盖前两类，E50-4 覆盖后两类，无遗漏。
 
@@ -46,7 +46,7 @@
 
 ## 依据
 
-spec/module-03-grading.md:66-79（AC-1～AC-14）、:135-156（第 6.3 节未决项，G-06 见 :150）；docs/dependency.md:93-108（风险表，R-02 见 :96、R-10 见 :104）；spec/contract-v0.2.md:10-50。
+spec/module-03-grading.md:66-79（AC-1～AC-14）、:135-156（第 6.3 节未决项，G-06 见 :150）；docs/dependency.md:93-108（风险表，R-02 见 :97、R-10 见 :105）；spec/contract-v0.2.md:10-50。
 
 > 行号依据：本文件所引行号基于 contract-v0.2 当前版本与 main 分支现行文件；#65 合并后如有位移，需复查并更新。
 
