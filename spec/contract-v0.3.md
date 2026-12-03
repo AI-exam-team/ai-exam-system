@@ -1,10 +1,10 @@
-# 跨模块契约 v0.3（grading 评审稿）
+# 跨模块契约 v0.3（grading，已冻结）
 
 | 项目 | 内容 |
 | --- | --- |
 | 状态 | 已冻结（2026-12-03；grading 主审与 exam 域复核通过；SP-01 证据 PR #52 已合入） |
 | 日期 | 2026-11-28 |
-| 负责人 | 集成与契约（评审稿）；grading / exam 评审待定 |
+| 负责人 | 集成与契约；grading / exam 评审已通过（2026-12-03） |
 | 关联 | `spec/module-03-grading.md` v0.3；`adr/ADR-003-grading-ai-invocation-and-idempotency.md`；[#33](https://github.com/AI-exam-team/ai-exam-system/issues/33) |
 | API 定义 | [`openapi.yaml`](./openapi.yaml)，当前覆盖 grading endpoints |
 
@@ -15,8 +15,8 @@
 - MVP1 使用同步 HTTP。单题初评成功返回 200 `GradeResult`；不使用 202 或轮询端点。
 - API 按单个 `(answerSheetId, questionId)` 触发和重试。整卷操作由前端逐题调用并分别显示进度与失败，不提供批量端点。
 - 每个键最多 3 次实际模型调用；每个 HTTP 请求最多自动重试 1 次，且只对可重试网络故障执行。成功结果永久复用；已成功、PENDING 冲突和请求前置校验失败不增加调用次数。
-- 重复触发规则：SUCCEEDED 返回已有结果；PENDING 返回 409 `AI_GRADING_IN_PROGRESS`；额度耗尽返回 409 `AI_ATTEMPT_LIMIT_REACHED`；NOT_STARTED / FAILED 且仍有额度时可启动一次新尝试。
-- 后端模型调用超时 30 秒，前端请求超时 65 秒。SP-01 的 21 次真实调用仅作为小样本延迟与结构观察；PR #52 尚未合入（截至 2026-12-01），其证据评审完成后需同步更新本句，不据此宣称准确率或广泛可靠性已验证。
+- 重复触发规则：成绩发布后一律返回 409 `GRADES_ALREADY_PUBLISHED`（优先于复用）；SUCCEEDED 返回已有结果；PENDING 返回 409 `AI_GRADING_IN_PROGRESS`；额度耗尽返回 409 `AI_ATTEMPT_LIMIT_REACHED`；NOT_STARTED / FAILED 且仍有额度时可启动一次新尝试。
+- 后端模型调用超时 30 秒，前端请求超时 65 秒。PR #52 已于 2026-12-03 合入；SP-01 为子集 schema（`rubricId`、无 per-hit reason），完整契约 schema 需按 C-04 复测；不据此宣称准确率或广泛可靠性已验证。
 
 ## 2. AI 输出校验与错误优先级
 

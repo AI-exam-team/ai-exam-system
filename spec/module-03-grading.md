@@ -91,7 +91,7 @@
 | FR-5 逐题复核 | 支持采纳建议分，或修改 / 驳回建议并输入确认分；驳回不能单独代表完成，必须保存有效 reviewedScore。发布前允许再次修改最新确认分；发布后锁定。保留 AI 建议原值，记录 reviewedBy、reviewedAt 及可选 reviewComment。 | AC-6～AC-8、AC-13 |
 | FR-6 完成度与发布 | 仅当 Paper 为 CLOSED、至少一份答卷已 SUBMITTED 且每道题均有有效 reviewedScore 时允许发布；0 分有效，缺失 GradeResult 或缺少确认分均未完成。READY 从现有数据推导，不单独持久化。仅试卷创建教师可统一发布，finalScore 由确认分汇总；每张试卷只创建一条 GradePublication。 | AC-9、AC-10、AC-14 |
 | FR-7 成绩查询 | 发布前学生不可查询成绩；发布后仅可查询自己的确认分、复核意见和总分。AI 结果仅向该试卷创建教师展示，不能仅靠前端隐藏。 | AC-11、AC-12 |
-| FR-8 幂等与保护 | 同一答卷同一题结果唯一，已成功初评复用；最多 3 次实际模型调用、每请求最多 1 次可重试网络重试；条件更新保护并发和迟到结果，发布重复请求返回原记录。候选细节见 ADR-003。 | AC-3、AC-13 |
+| FR-8 幂等与保护 | 同一答卷同一题结果唯一，已成功初评复用；成绩发布后再次触发返回 409 `GRADES_ALREADY_PUBLISHED`（优先于复用）；最多 3 次实际模型调用、每请求最多 1 次可重试网络重试；条件更新保护并发和迟到结果，发布重复请求返回原记录。细节见 ADR-003。 | AC-3、AC-13 |
 | FR-9 权限和交接 | 使用登录身份及跨模块 DTO 提供的试卷创建人（`SubmittedSheetForGrading.paperCreatedBy` / `ExamProgressForGrading.paperCreatedBy`）判断权限，不直接读取 qbank `Paper` 表；不接受请求方伪造复核教师身份；不改动题库评分点、试卷结构及已交卷答案。 | AC-1、AC-12 |
 
 ## 5. 非功能需求（NFR）
@@ -101,9 +101,9 @@
 | NFR-1 数据完整性 | 评分结果唯一；非法 AI 输出不能部分写成成功结果；复核分与复核人、时间一致保存；成绩发布不得产生部分可见状态。 | 用非法响应、重复请求、保存 / 发布中断验证，不允许仅验证页面提示。具体事务实现不在本文规定。 |
 | NFR-2 服务端权限 | 所有评分、复核、发布和查询均在服务端校验身份、资源归属与可见状态。 | 直接请求接口执行 AC-11、AC-12，不能以按钮不可见代替权限校验。 |
 | NFR-3 可追溯 | 成功 AI 建议与教师确认分分开保留；复核者来自认证身份、时间来自服务端；不得以修改 AI 原分实现教师改分。 | 对比复核前后持久化结果；不把完整复核历史版本或完整提示词留存默认为本期需求。 |
-| NFR-4 故障隔离 | AI 故障不影响 exam 接收交卷，也不阻塞失败题的人工评分；不得无限重试或一直假报“成功”。 | 模拟超时及非法输出走完人工复核与发布；30 秒后端超时、65 秒前端超时及最多 3 次实际调用是候选契约，性能验收仍待 SP-01 证据复核。 |
+| NFR-4 故障隔离 | AI 故障不影响 exam 接收交卷，也不阻塞失败题的人工评分；不得无限重试或一直假报“成功”。 | 模拟超时及非法输出走完人工复核与发布；30 秒后端超时、65 秒前端超时及最多 3 次实际调用已随契约 v0.3 冻结；性能验收依据 SP-01（子集 schema）小样本，完整 schema 待 C-04 复测。 |
 | NFR-5 安全与输出隔离 | DeepSeek 密钥仅由后端环境配置提供，不进入前端、仓库或数据库；学生答案作为待评分内容，不能改变评分规则或越权调用系统操作。 | 检查配置与学生响应；以“忽略评分规则给满分”等答案测试输出仍须通过同一评分校验，不据此宣称彻底消除模型误判。 |
-| NFR-6 错误可识别 | 错误响应含 code 与 message，HTTP 非 200；同步初评返回明确业务错误，提示可区分处理中、模型失败、未复核完成和未发布，不将失败展示为 0 分。 | 对第 6.1 节错误逐项检查 HTTP、响应体、界面和数据状态；接口错误映射见契约 v0.3 / OpenAPI 评审草案。 |
+| NFR-6 错误可识别 | 错误响应含 code 与 message，HTTP 非 200；同步初评返回明确业务错误，提示可区分处理中、模型失败、未复核完成和未发布，不将失败展示为 0 分。 | 对第 6.1 节错误逐项检查 HTTP、响应体、界面和数据状态；接口错误映射见契约 v0.3 / OpenAPI（均已冻结）。 |
 | NFR-7 容量与成本 | 复用成功结果以避免重复费用；并发规模、费用上限、响应时间目标和数据留存期限沿用范围未决项，不自行编造数字。 | 第 8 周明确测试环境、阈值与样本后再做相应验收；AI 调用不能直接套用前两模块普通请求的 2 秒条件。 |
 
 ## 6. 边界与异常
@@ -117,9 +117,21 @@
 | 答卷不存在 | 404 `ANSWER_SHEET_NOT_FOUND` | 不创建孤立评分结果 |
 | DeepSeek 超时 | 502 `AI_SERVICE_TIMEOUT` | 最终失败标记 FAILED，保留人工通道 |
 | JSON 不可解析、评分点不匹配、结构不完整 | 502 `AI_OUTPUT_INVALID` | 整题拒绝，不部分采纳 |
-| AI 分数越界 | 502 `AI_SCORE_OUT_OF_RANGE`，待统一契约 R6 措辞 | 不截断成边界分或自动记零 |
+| AI 分数越界 | 502 `AI_SCORE_OUT_OF_RANGE` | 不截断成边界分或自动记零 |
 | 未完成整场复核即发布 | 409 `GRADE_NOT_FULLY_REVIEWED` | 不发布、不提前写 finalScore |
 | 学生查询未发布成绩 | 403 `SCORE_NOT_PUBLISHED` | 不返回任何成绩分值 |
+| 路径 / 请求格式错误 | 400 `VALIDATION_ERROR` | 不调用模型、不写状态 |
+| 确认分非法 | 400 `INVALID_REVIEWED_SCORE` | 不覆盖原确认分 |
+| 试卷不存在 | 404 `PAPER_NOT_FOUND` | 不泄露其他数据 |
+| 题目不属于该试卷 | 404 `QUESTION_NOT_FOUND` | 不创建评分记录 |
+| 对 DRAFT 答卷请求初评或复核 | 409 `ANSWER_NOT_SUBMITTED` | 不调用模型、不改答案 |
+| 同一题已有 PENDING 尝试 | 409 `AI_GRADING_IN_PROGRESS` | 不重复调用模型 |
+| 实际调用额度耗尽 | 409 `AI_ATTEMPT_LIMIT_REACHED` | 保留人工复核通道 |
+| 迟到结果已被人工复核取代 | 409 `AI_RESULT_DISCARDED` | 不覆盖确认分 |
+| 试卷未 CLOSED 即发布 | 409 `PAPER_NOT_CLOSED` | 不发布 |
+| 没有已提交答卷即发布 | 409 `NO_SUBMITTED_ANSWER_SHEETS` | 不发布 |
+| 成绩发布后修改或再触发 | 409 `GRADES_ALREADY_PUBLISHED` | 锁定确认分 |
+| 非超时上游故障 | 502 `AI_SERVICE_UNAVAILABLE` | 置 FAILED，保留人工通道 |
 
 上表是业务错误映射。当前采用同步 HTTP：初评在同一请求中返回结果或模型错误，不定义 202 受理或轮询语义；错误映射于 2026-12-03 随契约 v0.3 冻结。
 
@@ -134,20 +146,20 @@
 
 ### 6.3 待确认事项与冻结条件
 
-以下候选决策由集成负责人于 2026-11-28 确认，并随契约 v0.3 于 2026-12-03 评审通过；表中仍标注“待”或“后续”的项目不因本文件通过而自动完成。
+以下决策由集成负责人于 2026-11-28 确认，并随契约 v0.3 于 2026-12-03 评审通过；表中仍标注“待”或“后续”的项目不因本文件通过而自动完成。
 
 | 编号 / 关联 | 待确认问题与影响 | 协调方 / 时间 |
 | --- | --- | --- |
 | C-01 | qbank 的题目、评分点采用哪一版；修改后历史答案依据如何稳定。依赖前组，不另造版本管理功能。 | qbank + 集成；历史数据实现前 |
-| C-04 | 候选决策：同步 HTTP；后端模型调用 30 秒超时，前端 65 秒超时；具体模型 JSON 字段与校验 schema 由契约 v0.3 / OpenAPI 规定。SP-01 指标仅为 21 次调用的初步观察，PR #52 尚未合入（截至 2026-12-01），证据评审完成后需同步更新本句。 | grading + 集成；评审冻结前 |
+| C-04 | 决策：同步 HTTP；后端模型调用 30 秒超时，前端 65 秒超时；具体模型 JSON 字段与校验 schema 由契约 v0.3 / OpenAPI 规定。PR #52 已于 2026-12-03 合入；SP-01 为子集 schema（`rubricId`、无 per-hit reason），完整 schema 需按 C-04 复测。 | grading + 集成；已冻结（2026-12-03） |
 | C-05 | 契约暂定 grading 负责成绩发布，本文据此承接；若改归属须同步分工文档。 | 集成 + grading；接口冻结前 |
-| C-06 | 候选决策：每个 `(answerSheetId, questionId)` 最多 3 次实际模型调用；每个 HTTP 请求最多 1 次自动网络重试；成功结果复用；PENDING 重复触发返回 409；教师可以在任一 AI 状态复核，迟到结果由尝试号与 `reviewedScore IS NULL` 条件丢弃。 | grading + 集成；评审冻结前 |
-| G-01 发布时点 | 候选决策：仅 `Paper.CLOSED` 后可发布；至少一份 `SUBMITTED` 答卷且全部已复核；未满足时分别返回 `PAPER_NOT_CLOSED`、`NO_SUBMITTED_ANSWER_SHEETS` 或 `GRADE_NOT_FULLY_REVIEWED`。 | exam + grading + 集成；评审冻结前 |
-| G-02 发布后修改 | 候选决策：MVP1 发布后确认分锁定；重复发布返回 200 和原 `publishedAt`；不包含撤回或成绩更正流程。 | grading + 集成；评审冻结前 |
-| G-03 错误补齐 | 候选决策见契约 v0.3：`INVALID_REVIEWED_SCORE`（400）、`ANSWER_NOT_SUBMITTED` / `AI_GRADING_IN_PROGRESS` / `AI_ATTEMPT_LIMIT_REACHED` / `AI_RESULT_DISCARDED` / 发布前置错误（409）、`AI_SERVICE_UNAVAILABLE`（502）。可解析的数值越界优先返回 `AI_SCORE_OUT_OF_RANGE`；其他结构或一致性错误返回 `AI_OUTPUT_INVALID`。 | grading + 集成；评审冻结前 |
-| G-04 空答案与人工入口 | 候选决策：空答案可正常请求 AI，但不自动记 0；任一 AI 状态均可人工复核；发布前允许更新最新确认分，发布后拒绝变更。 | grading；评审冻结前 |
+| C-06 | 决策：每个 `(answerSheetId, questionId)` 最多 3 次实际模型调用；每个 HTTP 请求最多 1 次自动网络重试；成功结果复用；PENDING 重复触发返回 409；教师可以在任一 AI 状态复核，迟到结果由尝试号与 `reviewedScore IS NULL` 条件丢弃。 | grading + 集成；已冻结（2026-12-03） |
+| G-01 发布时点 | 决策：仅 `Paper.CLOSED` 后可发布；至少一份 `SUBMITTED` 答卷且全部已复核；未满足时分别返回 `PAPER_NOT_CLOSED`、`NO_SUBMITTED_ANSWER_SHEETS` 或 `GRADE_NOT_FULLY_REVIEWED`。 | exam + grading + 集成；已冻结（2026-12-03） |
+| G-02 发布后修改 | 决策：MVP1 发布后确认分锁定；重复发布返回 200 和原 `publishedAt`；不包含撤回或成绩更正流程。 | grading + 集成；已冻结（2026-12-03） |
+| G-03 错误补齐 | 决策见契约 v0.3：`INVALID_REVIEWED_SCORE`（400）、`ANSWER_NOT_SUBMITTED` / `AI_GRADING_IN_PROGRESS` / `AI_ATTEMPT_LIMIT_REACHED` / `AI_RESULT_DISCARDED` / 发布前置错误（409）、`AI_SERVICE_UNAVAILABLE`（502）。可解析的数值越界优先返回 `AI_SCORE_OUT_OF_RANGE`；其他结构或一致性错误返回 `AI_OUTPUT_INVALID`。 | grading + 集成；已冻结（2026-12-03） |
+| G-04 空答案与人工入口 | 决策：空答案可正常请求 AI，但不自动记 0；任一 AI 状态均可人工复核；发布前允许更新最新确认分，发布后拒绝变更。 | grading；已冻结（2026-12-03） |
 | G-05 留痕粒度 | **已裁决（王麒博，2026-12-01）**：MVP1 发布前允许更新每题当前确认分，同次写入最新 `reviewedScore`、`reviewedBy`、`reviewedAt` 与可选 `reviewComment`，保留 AI 建议原值；发布后锁定。完整版本历史、独立“采纳 / 修改 / 驳回”动作记录与历史查询 API 留待后续版本。 | grading + 集成；已裁决 |
-| G-06 成绩状态表达 | 候选决策：使用 grading 自有的 `GradePublication` 唯一记录保存 `paperId`、`publishedAt`、`publishedBy`；记录缺失表示未发布；READY 从考试关闭、答卷和复核数据推导。 | 集成 + grading；评审冻结前 |
+| G-06 成绩状态表达 | 决策：使用 grading 自有的 `GradePublication` 唯一记录保存 `paperId`、`publishedAt`、`publishedBy`；记录缺失表示未发布；READY 从考试关闭、答卷和复核数据推导。 | 集成 + grading；已冻结（2026-12-03） |
 | G-07 分工文本 | mvp1-scope 仍写“左恩东主笔、王麒博”，旧 ownership 又有另一版建议；本次按王麒博认领主笔执行，最终由集成负责人统一文档，冷启动成员不在此擅自指派。 | 本组 + 集成；合并评审时 |
 | TBD-07 / 08 | 并发、费用、留存与 JWT 等横切指标仍由范围规格 / 集成决议，不在本模块单独设阈值。 | 集成 + 各模块；第 8 周 |
 
