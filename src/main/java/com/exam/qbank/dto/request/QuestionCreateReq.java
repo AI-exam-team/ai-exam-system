@@ -1,36 +1,30 @@
-package com.exam.qbank.dto.request;
-
+import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
-
 import java.util.List;
 
 @Data
 public class QuestionCreateReq {
-    @NotBlank(message = "type不能为空")
+    @NotBlank
     private String type;
-
-    @NotBlank(message = "stem不能为空")
+    @NotBlank
     private String stem;
-
-    @NotBlank(message = "referenceAnswer不能为空")
+    @NotBlank
     private String referenceAnswer;
-
-    @NotNull(message = "totalScore不能为空")
+    @NotNull
     private Integer totalScore;
-
-    @NotEmpty(message = "rubric至少要有1条评分点")
+    @NotEmpty
     private List<RubricItemReq> rubric;
 
+    // ✅ 1. static静态内部类；✅2. 内部类单独加@Data；✅3.字段名改为order（匹配contract‑v0.1入参JSON）
     @Data
     public static class RubricItemReq {
-        @NotBlank(message = "description不能为空")
+        @NotBlank
         private String description;
-        @NotNull(message = "score不能为空")
+        @NotNull
         private Integer score;
-        @NotNull(message = "sortOrder不能为空")
-        private Integer sortOrder;
+        @NotNull
+        private Integer order;
     }
 }
