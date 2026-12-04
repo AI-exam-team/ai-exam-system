@@ -17,6 +17,9 @@
 | `APP_BOOTSTRAP_STUDENT_USERNAME` / `APP_BOOTSTRAP_STUDENT_PASSWORD` | 是 | 演示学生账号（内存） |
 
 > 口令与密钥只通过环境变量注入，**不得写入仓库、脚本或文档**。
+>
+> 自定义 `DB_URL` 时请保留 `createDatabaseIfNotExist=true`（或先手工建库），
+> 否则 Hikari 在 schema 执行前就会因 “Unknown database” 启动失败。
 
 ## 2. 启动（从仓库根目录）
 
@@ -78,3 +81,12 @@ SQL
 | `grade_publications` | `spec/module-03-grading.md` G-06；每张试卷最多一条发布记录 |
 
 > 成绩不建独立表：`finalScore` 由各题 `reviewed_score` 汇总，避免双写。
+
+## 6. 实测记录（2026-12-04）
+
+在 MySQL Community Server 8.0.46（`127.0.0.1:3307`，独立数据目录）上完成：
+
+- `schema.sql` 连续执行 2 次成功，8 张表全部创建且排序规则一致。
+- `seed-full.sql` 连续执行 2 次成功；数据量稳定：题目 2、评分点 4、试卷 1、试卷题目 2。
+- 约束验证：重复答卷 1062、无效试卷外键 1452、重复评分结果 1062、非法 `ai_status` 3819、重复发布记录 1062，均按预期拒绝。
+- `dev` profile 启动成功：自动建库、执行 schema 与 seed；登录 200，携带 JWT 访问试卷 200，无 token 401，学生访问考试接口 200。
