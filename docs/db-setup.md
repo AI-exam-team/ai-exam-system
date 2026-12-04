@@ -42,6 +42,26 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 1. `docs/database/schema.sql`：建库、建表、可重复执行（`CREATE ... IF NOT EXISTS`）。
 2. `docs/database/seed-full.sql` 或 `seed-qbank.sql`（若配置）：可重复执行。
 
+## 2.1 用 Docker Compose 起 MySQL（推荐）
+
+仓库根目录提供 `docker-compose.yml`，默认把容器 3306 映射到宿主机 **3307**，避免与本机 MySQL 冲突。
+
+```bash
+export MYSQL_ROOT_PASSWORD='<本地口令>'
+docker compose up -d
+docker compose ps          # 等待 healthy
+docker compose down -v     # 彻底重置演示数据
+```
+
+首次启动会自动执行 `docs/database/schema.sql` 与 `docs/database/seed-full.sql`。
+应用侧使用：
+
+```bash
+export DB_URL='jdbc:mysql://127.0.0.1:3307/exam_system?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8'
+export DB_USERNAME=root
+export DB_PASSWORD="$MYSQL_ROOT_PASSWORD"
+```
+
 ## 3. 种子脚本
 
 | 脚本 | 内容 | 用途 |
@@ -90,3 +110,4 @@ SQL
 - `seed-full.sql` 连续执行 2 次成功；数据量稳定：题目 2、评分点 4、试卷 1、试卷题目 2。
 - 约束验证：重复答卷 1062、无效试卷外键 1452、重复评分结果 1062、非法 `ai_status` 3819、重复发布记录 1062，均按预期拒绝。
 - `dev` profile 启动成功：自动建库、执行 schema 与 seed；登录 200，携带 JWT 访问试卷 200，无 token 401，学生访问考试接口 200。
+- `docker compose up -d` 启动 MySQL 8 容器（宿主端口 3307）成功，健康检查通过；容器内 8 张表与种子数据齐全；应用连接该容器后登录 200、试卷 200。
