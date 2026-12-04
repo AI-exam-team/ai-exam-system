@@ -1,6 +1,7 @@
 -- 创建数据库
 CREATE DATABASE IF NOT EXISTS exam_system DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE exam_system;
+SET NAMES utf8mb4;
 
 -- 1. 题目表 (questions)
 CREATE TABLE IF NOT EXISTS questions (
@@ -76,7 +77,7 @@ CREATE TABLE IF NOT EXISTS answer_sheets (
     CONSTRAINT fk_answer_sheet_paper FOREIGN KEY (paper_id) REFERENCES papers(id),
     CONSTRAINT chk_answer_sheet_status CHECK (status IN ('DRAFT', 'SUBMITTED')),
     CONSTRAINT chk_answer_sheet_submit_type CHECK (submit_type IS NULL OR submit_type IN ('MANUAL', 'AUTO'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. 答卷答案明细表 (answer_items)
 -- 草稿保存可反复覆盖；交卷后只读。content 允许空字符串。
@@ -88,7 +89,7 @@ CREATE TABLE IF NOT EXISTS answer_items (
     saved_at DATETIME(3) NOT NULL,
     UNIQUE KEY uk_answer_item_sheet_question (answer_sheet_id, question_id),
     CONSTRAINT fk_answer_item_sheet FOREIGN KEY (answer_sheet_id) REFERENCES answer_sheets(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. 评分结果表 (grade_results) - contract §2.5
 -- (answer_sheet_id, question_id) 唯一；AI 建议分与教师确认分同时保留，留痕不覆盖。
@@ -111,7 +112,7 @@ CREATE TABLE IF NOT EXISTS grade_results (
     CONSTRAINT chk_grade_ai_status CHECK (ai_status IN ('NOT_STARTED', 'PENDING', 'SUCCEEDED', 'FAILED')),
     CONSTRAINT chk_grade_ai_score CHECK (ai_score IS NULL OR ai_score >= 0),
     CONSTRAINT chk_grade_reviewed_score CHECK (reviewed_score IS NULL OR reviewed_score >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. 成绩发布记录表 (grade_publications) - module-03 G-06
 -- 每张试卷最多一条发布记录；成绩本身由各题 reviewed_score 汇总，不建独立成绩表。
@@ -122,4 +123,4 @@ CREATE TABLE IF NOT EXISTS grade_publications (
     published_by VARCHAR(36) NOT NULL,
     UNIQUE KEY uk_grade_publication_paper (paper_id),
     CONSTRAINT fk_grade_publication_paper FOREIGN KEY (paper_id) REFERENCES papers(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

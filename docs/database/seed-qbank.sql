@@ -2,6 +2,7 @@
 -- 说明：教师账号 ID 与 T2 内存账号保持一致（t-1 / s-1），
 -- 真实账号仍由 APP_BOOTSTRAP_* 环境变量初始化，本脚本只写业务数据。
 USE exam_system;
+SET NAMES utf8mb4;
 
 INSERT IGNORE INTO questions
     (id, type, stem, reference_answer, total_score, status, created_by)

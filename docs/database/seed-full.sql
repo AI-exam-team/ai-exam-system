@@ -2,6 +2,7 @@
 -- 适用场景：T6/T7 演示前需要一份窗口内、已 PUBLISHED 的试卷。
 -- 每次执行会刷新演示窗口（start_at = now-1h，end_at = now+2h），便于重复演示。
 USE exam_system;
+SET NAMES utf8mb4;
 
 INSERT IGNORE INTO questions
     (id, type, stem, reference_answer, total_score, status, created_by)
