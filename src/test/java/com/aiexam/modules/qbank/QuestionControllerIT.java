@@ -105,8 +105,8 @@ class QuestionControllerIT {
                   "referenceAnswer": "参考答案",
                   "totalScore": 10,
                   "rubric": [
-                    {"description": "要点A", "score": 3, "sortOrder": 1},
-                    {"description": "要点B", "score": 3, "sortOrder": 2}
+                    {"description": "要点A", "score": 3, "order": 1},
+                    {"description": "要点B", "score": 3, "order": 2}
                   ]
                 }
                 """;
@@ -133,7 +133,7 @@ class QuestionControllerIT {
                   "referenceAnswer": "参考答案",
                   "totalScore": 20,
                   "rubric": [
-                    {"description": "观点清晰以及其他合理酌情给分", "score": 20, "sortOrder": 1}
+                    {"description": "观点清晰以及其他合理酌情给分", "score": 20, "order": 1}
                   ]
                 }
                 """;
@@ -162,14 +162,14 @@ class QuestionControllerIT {
                 .andExpect(jsonPath("$[0].id").value("q-uuid-002"));
     }
 
-    private QuestionCreateReq.RubricItemReq buildRubric(String description, int score, int order) {
-        QuestionCreateReq.RubricItemReq r = new QuestionCreateReq.RubricItemReq();
-        r.setDescription(description);
-        r.setScore(score);
-        r.setSortOrder(order);
-        return r;
-    }
+   private QuestionCreateReq.RubricItemReq buildRubric(String description, int score, int order) {
+    QuestionCreateReq.RubricItemReq r = new QuestionCreateReq.RubricItemReq();
+    r.setDescription(description);
+    r.setScore(score);
+    r.setOrder(order); // ✅修正为DTO真实字段
+    return r;
 }
+
 
 // ============================================================================
 // 对齐核对清单（提交 PR 前逐条确认）：
