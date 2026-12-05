@@ -37,6 +37,8 @@ export APP_BOOTSTRAP_STUDENT_PASSWORD='replace-me'
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
+`demo` profile 的配置与 `dev` 一致，演示时改用 `-Dspring-boot.run.profiles=demo` 即可。
+
 启动时会依次执行：
 
 1. `docs/database/schema.sql`：建库、建表、可重复执行（`CREATE ... IF NOT EXISTS`）。
@@ -121,12 +123,38 @@ ALTER TABLE grade_results
     ADD CONSTRAINT chk_grade_current_attempt CHECK (current_attempt >= 0);
 ```
 
-## 6. 实测记录（2026-12-04）
+## 6. 实测记录（2026-12-05）
 
-在 MySQL Community Server 8.0.46（`127.0.0.1:3307`，独立数据目录）上完成：
+环境：MySQL Community Server 8.0.46（Windows x64，本机 `127.0.0.1:3308`，独立临时数据目录，服务器排序规则 `utf8mb4_0900_ai_ci`）。
 
-- `schema.sql` 连续执行 2 次成功，8 张表全部创建且排序规则一致。
-- `seed-full.sql` 连续执行 2 次成功；数据量稳定：题目 2、评分点 4、试卷 1、试卷题目 2。
-- 约束验证：重复答卷 1062、无效试卷外键 1452、重复评分结果 1062、非法 `ai_status` 3819、重复发布记录 1062，均按预期拒绝。
-- `dev` profile 启动成功：自动建库、执行 schema 与 seed；登录 200，携带 JWT 访问试卷 200，无 token 401，学生访问考试接口 200。
-- `docker compose up -d` 启动 MySQL 8 容器（宿主端口 3307）成功，健康检查通过；容器内 8 张表与种子数据齐全；应用连接该容器后登录 200、试卷 200。
+- **全新库复现**：`DROP DATABASE IF EXISTS exam_system` 后连续执行 `schema.sql` 3 次，退出码均为 0；8 张表创建成功，外键无 3780 错误。
+- **排序规则一致**：库默认排序规则为 `utf8mb4_0900_ai_ci`，8 张表均为 `utf8mb4_0900_ai_ci`。
+- **seed 可重复**：`seed-full.sql` 连续执行 2 次成功；数据量稳定为题目 2、评分点 4、试卷 1、试卷题目 2。
+- **约束验证**：重复答卷 1062、无效试卷外键 1452、非法 `ai_status` 3819、重复发布记录 1062，均按预期拒绝。
+- **demo profile 启动**：自动执行 schema，Hikari 连接正常；登录 200（TEACHER），携带 JWT 访问试卷 200，无 Token 401。
+- **dev 与 demo 一致**：`application-demo.yml` 与 `application-dev.yml` 的 `app.db.*` / `app.auth.*` 配置项保持一致，仅注释示例不同；Issue #79 要求的 dev/demo 连接 MySQL 均已验证。
+
+## 7. 已有库排序规则迁移
+
+旧版 `schema.sql` 建库使用 `utf8mb4_unicode_ci`，而新表未显式指定排序规则，MySQL 8 会取 `utf8mb4_0900_ai_ci`，
+导致 `answer_sheets.paper_id` / `grade_publications.paper_id` 与 `papers.id` 排序规则不一致，在全新库建表时报 3780。
+
+本次已将库与全部 8 张表统一为 `utf8mb4_0900_ai_ci`。已有库升级二选一：
+
+```sql
+-- 方式 A：重建（本地/演示库推荐，数据可重新 seed）
+DROP DATABASE exam_system;
+-- 再执行 schema.sql 与 seed 脚本
+```
+
+```bash
+# 方式 B：保留数据（导出 -> 按新 schema 重建 -> 回灌）
+mysqldump -u "$DB_USERNAME" -p --databases exam_system > exam_system_backup.sql
+mysql -u "$DB_USERNAME" -p -e 'DROP DATABASE exam_system;'
+mysql -u "$DB_USERNAME" -p < docs/database/schema.sql
+mysql -u "$DB_USERNAME" -p exam_system < exam_system_backup.sql
+```
+
+> 不建议直接对含外键的表逐张 `ALTER ... CONVERT TO`：外键两端的 `VARCHAR` 列必须同时保持同一排序规则，
+> 逐表转换可能在中途触发 3780。重建或先导出再回灌更稳妥。
+
