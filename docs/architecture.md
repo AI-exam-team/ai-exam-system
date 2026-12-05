@@ -141,6 +141,7 @@ qbank  ◄──── exam  ◄──── grading
 | `VALIDATION_ERROR` | 400 | 通用参数校验失败（缺字段、类型错误、非法枚举） | integration / 各模块 | 待契约升版 |
 | `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank / exam | 待契约升版 |
 | `PAPER_NOT_DRAFT` | 409 | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） | 待契约升版 |
+| `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） | 待契约升版（2026-12-05 接口冻结新增） |
 | `QUESTION_NOT_ACTIVE` | 409 | 组卷引用非 `ACTIVE` 题目 | qbank | 待契约升版 |
 | `QUESTION_ALREADY_USED` | 409 | 题目被任一 `PUBLISHED` 试卷引用，禁止修改 | qbank | 待契约升版 |
 | `ANSWER_NOT_SUBMITTED` | 409 | 对 `DRAFT` 答卷触发 AI 初评或人工复核 | grading | v0.3（已冻结） |
@@ -963,7 +964,7 @@ qbank  ◄──── exam  ◄──── grading
 约束：
 
 1. `markPublished` / `markClosed` 是 exam 写 Paper 的**唯一入口**；`findDuePapers` 是只读查询。exam 不得直接 SQL / Mapper 操作 `papers`。
-2. `markPublished` 的校验失败由 qbank 返回领域错误，exam 映射为 6.3.1 的 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW`。
+2. `markPublished` / `markClosed` 的校验失败由 qbank 返回领域错误，exam 映射为 6.3.1 的 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED` / `FORBIDDEN` / `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW`；错误码的「产生模块」为 qbank，exam 只做 HTTP 映射。
 3. 自动交卷以 `findDuePapers` 为起点，先交卷再 `markClosed`；零答卷试卷也必须关闭。
 4. 端口是进程内调用，不新增 REST 端点；不在学生端暴露 `createdBy`。
 

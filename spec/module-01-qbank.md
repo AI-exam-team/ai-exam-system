@@ -36,7 +36,7 @@
 - **FR-2 评分点管理**：题目必须包含至少 1 个评分点，每个评分点包含要点描述和分值。同一题内评分点分值之和必须等于题目总分。
 - **FR-3 词法校验**：保存题目时，系统自动检测评分点描述，禁止出现“以及、等等、酌情、其他合理”等不可判定表述。
 - **FR-4 组卷**：从 `ACTIVE` 的题目中选题组建试卷，题目分值不可修改，必须继承题目原有分值；组卷结果以 `DRAFT` 保存，不设置 `startAt/endAt`（由 `exam` 在发布时设置）。试卷总分由各题分值汇总，不接受手工填写。
-- **FR-5 试卷交接**：组卷完成后试卷状态为 `DRAFT`，仅 `DRAFT` 试卷可交接给 `exam`。发布（`DRAFT → PUBLISHED`）、关闭（`PUBLISHED → CLOSED`）及时间窗口管理均属于 `exam`，本模块不实现。
+- **FR-5 试卷交接**：组卷完成后试卷状态为 `DRAFT`，仅 `DRAFT` 试卷可交接给 `exam`。发布（`DRAFT → PUBLISHED`）与关闭（`PUBLISHED → CLOSED`）由 `exam` 触发，但写路径按 ADR-004 由 qbank 的 `PaperLifecyclePort.markPublished` / `markClosed` 受控命令执行；qbank 负责状态迁移、窗口写入、快照冻结与校验，exam 不直接写 `Paper` 表。qbank 另提供 `PaperQueryPort.getPaperForExam` / `PaperDueQueryPort.findDuePapers` 只读接口，签名见 `docs/qbank-interface-freeze.md`。
 
 ## 5. 非功能需求 (NFR)
 - **数据一致性**：必须保证题目分值与评分点分值和的一致性，必须通过数据库事务或代码逻辑严格校验。
