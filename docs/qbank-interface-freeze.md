@@ -1,0 +1,182 @@
+# qbank 内部接口冻结（第 11 周 T5–T7）
+
+| 项目 | 内容 |
+| --- | --- |
+| 版本 | v1.0（已冻结） |
+| 日期 | 2026-12-05 |
+| 确认人 | 李昕彤（集成/契约）、周裔（qbank 对接人）、孙宇萱（qbank Reviewer）、钱斓轩（exam） |
+| 依据 | `docs/architecture.md` §5.1 / §6.3.3 / §6.5 / §6.5.1；`adr/ADR-004`（已接受）；`adr/ADR-001`；`adr/ADR-002` |
+| 状态 | **已冻结（2026-12-05），T5–T7 按此实现** |
+
+> 变更记录：
+> - v0.2 按钱斓轩评审补齐 `markClosed` 的 DRAFT 分支、`getPaperForExam` 的异常/可见性、类型包归属与空值语义；签字人加入孙宇萱。
+> - v0.3 采纳「显式报错」方案：`markClosed` 对 DRAFT/其他状态抛 409 `PAPER_NOT_PUBLISHED`，新增错误码登记项。
+> - v1.0 周裔、孙宇萱、钱斓轩、李昕彤确认；签名与行为冻结，进入 T5–T7 实现。
+
+## 1. 类型归属（exam 只依赖 `.api`）
+
+**所有跨模块类型统一放在 `com.aiexam.modules.qbank.api`**：
+
+- `PaperLifecyclePort`
+- `PaperQueryPort`
+- `PaperDueQueryPort`
+- `PaperForExam`、`PaperItemForExam`、`DuePaper`
+- `PaperStatus`
+- `PaperException`（原 `PaperCommandException` 改名，查询端口也使用）
+
+**红线**：exam 只允许 import `com.aiexam.modules.qbank.api`；不得 import `com.aiexam.modules.qbank.domain` 或直接访问 Mapper / 表。
+
+## 2. 接口签名
+
+```java
+package com.aiexam.modules.qbank.api;
+
+public interface PaperLifecyclePort {
+    /** 发布：DRAFT → PUBLISHED，写窗口与 publishedAt，冻结基线快照。 */
+    PaperForExam markPublished(
+            String paperId,
+            String teacherId,
+            Instant startAt,
+            Instant endAt,
+            Instant publishedAt);
+
+    /** 关闭：PUBLISHED → CLOSED；CLOSED 幂等；DRAFT/其他状态抛 409 PAPER_NOT_PUBLISHED。 */
+    void markClosed(String paperId);
+}
+
+public interface PaperQueryPort {
+    /** 只读：任意状态均返回；不存在抛 PAPER_NOT_FOUND。 */
+    PaperForExam getPaperForExam(String paperId);
+}
+
+public interface PaperDueQueryPort {
+    /** 只读：status=PUBLISHED 且 endAt <= now 的试卷，含零答卷试卷。 */
+    List<DuePaper> findDuePapers(Instant now);
+}
+```
+
+## 3. DTO 与空值语义
+
+```java
+public record PaperForExam(
+        String paperId,
+        String title,
+        int totalScore,
+        PaperStatus status,
+        Instant startAt,
+        Instant endAt,
+        Instant publishedAt,
+        String createdBy,
+        List<PaperItemForExam> items) {
+}
+
+public record PaperItemForExam(
+        String questionId,
+        int order,
+        int score,
+        String type,
+        String stem) {
+}
+
+public record DuePaper(String paperId, Instant endAt) {
+}
+
+public enum PaperStatus { DRAFT, PUBLISHED, CLOSED }
+```
+
+| 字段 | DRAFT | PUBLISHED / CLOSED |
+| --- | --- | --- |
+| `startAt` / `endAt` / `publishedAt` | 可空 | 非空 |
+| `items` | 可为空列表 | 非空 |
+| `createdBy` | 必填 | 必填 |
+| 快照来源 | 基线快照 | 冻结的正式快照（ADR-001） |
+
+- `PaperForExam` **不包含**参考答案、评分点；grading 用 `QuestionForGrading`。
+- `createdBy` 只用于进程内归属校验，不返回学生端。
+- `status` 使用 qbank 的 `PaperStatus`，exam 不另建同名枚举。
+
+## 4. 行为契约
+
+### 4.1 `markPublished`
+
+qbank 内单事务完成：
+
+| 校验 | 失败错误码 |
+| --- | --- |
+| 试卷不存在 | `PAPER_NOT_FOUND`（404） |
+| `createdBy != teacherId` | `FORBIDDEN`（403） |
+| `status != DRAFT` | `PAPER_NOT_DRAFT`（409） |
+| `items` 为空 | `EMPTY_PAPER`（409） |
+| `totalScore != Σ items.score` | `PAPER_SCORE_MISMATCH`（409） |
+| `startAt >= endAt` 或发布时 `endAt` 已过期 | `INVALID_EXAM_WINDOW`（409） |
+
+- `teacherId` 只取自 JWT subject，不接受请求体传入。
+- `publishedAt` 由 exam 以服务端时间传入，qbank 写入。
+- 成功后返回 `PaperForExam`（`status=PUBLISHED`，快照已冻结）。
+
+### 4.2 `markClosed`
+
+| 当前状态 | 行为 |
+| --- | --- |
+| `PUBLISHED` | 写 `CLOSED`，返回成功 |
+| `CLOSED` | 幂等成功，不改字段 |
+| `DRAFT` / 其他 | **抛 `PaperException(PAPER_NOT_PUBLISHED)`（409）**；不复用 `PAPER_NOT_DRAFT`，不改字段 |
+| 试卷不存在 | `PaperException(PAPER_NOT_FOUND)`（404） |
+
+> 选择显式报错的理由：`markClosed` 是状态机命令，DRAFT 属调用方编程错误；静默 no-op 会让调用方误以为关闭成功。`findDuePapers` 正常只返回 PUBLISHED，因此该错误只会在 bug 或脏数据时出现，应尽快暴露。
+>
+> **调度器要求**：exam 的自动交卷扫描必须按试卷 `try/catch`；单张试卷抛 `PAPER_NOT_PUBLISHED` 时记录日志并继续处理其他试卷，不得让一轮扫描整体失败。
+
+### 4.3 `getPaperForExam`
+
+- 返回**任意状态**的 `PaperForExam`：DRAFT 用基线快照，PUBLISHED / CLOSED 用冻结快照。
+- `paperId` 不存在 → `PaperException(PAPER_NOT_FOUND)`。
+- **port 不做学生可见性过滤**；由 exam 按 §6.3.3 映射：
+
+| 试卷状态 | exam 对外返回 |
+| --- | --- |
+| `DRAFT` | 404 `PAPER_NOT_FOUND`（不泄露存在性） |
+| `CLOSED` | 403 `EXAM_CLOSED` |
+| `PUBLISHED` 且早于 `startAt` | 403 `EXAM_NOT_STARTED` |
+| `PUBLISHED` 且到达/超过 `endAt` | 403 `EXAM_CLOSED` |
+| `PUBLISHED` 且在窗口内 | 200 `ExamDetail` |
+
+### 4.4 `findDuePapers`
+
+- 只读返回 `status=PUBLISHED && endAt <= now`，含零答卷试卷。
+- 不返回 DRAFT / CLOSED。
+
+## 5. 错误与映射
+
+- 统一抛 `PaperException(String code, String message)`；exam 映射为 HTTP 响应。
+- 错误码：`PAPER_NOT_FOUND`、`FORBIDDEN`、`PAPER_NOT_DRAFT`、`EMPTY_PAPER`、`PAPER_SCORE_MISMATCH`、`INVALID_EXAM_WINDOW`、**`PAPER_NOT_PUBLISHED`（新增，仅 markClosed）**。
+- **登记状态说明**：`PAPER_NOT_DRAFT`、`PAPER_NOT_PUBLISHED` 等在 `architecture.md §5.1` 仍标「待契约升版」，`contract v0.3` 尚未登记；本文冻结的是**签名与行为**，错误码最终以 §5.1 为准，契约升版时同步登记。
+- `contract v0.1` 中这些错误码的「产生模块」仍写 exam；ADR-004 后实际由 qbank 产生、exam 映射，冻结时同步修订。
+
+## 6. 调用方与关闭顺序
+
+| 调用方 | 使用接口 | 场景 |
+| --- | --- | --- |
+| exam T5 | `PaperLifecyclePort.markPublished` | 发布考试（AC-1 / AC-8） |
+| exam T6 | `PaperQueryPort.getPaperForExam` | 进入考试、窗口校验、读取题目快照 |
+| exam T7 | `PaperDueQueryPort.findDuePapers` + `PaperLifecyclePort.markClosed` | 到点自动交卷后关闭试卷 |
+| grading | `ExamProgressQueryPort`（已冻结） | 不直接调用本组接口 |
+
+**关闭顺序**：`markClosed` 必须在该试卷全部 `DRAFT` 答卷交卷成功后调用；任一份失败则本轮不关闭，下一轮重试（§6.3.8 / ADR-004 §4）。
+
+## 7. 同步修订（已在本 PR 完成）
+
+1. ✅ `spec/module-01-qbank.md` FR-5 已改为「qbank 实现受控命令，exam 调用」。
+2. ✅ `docs/architecture.md §5.1` 已新增 `PAPER_NOT_PUBLISHED`；§6.5.1 约束 2 已补 `FORBIDDEN` 与「qbank 产生、exam 映射」。
+3. ⏳ `contract` 错误码登记：`PAPER_NOT_DRAFT`、`PAPER_NOT_PUBLISHED` 等仍为「待契约升版」，下次契约升版登记；`PAPER_NOT_PUBLISHED` 仅用于 `markClosed` 的非 PUBLISHED/CLOSED 状态。
+4. ✅ `spec/contract-v0.1.md` §5 已同步 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` 的产生模块为 qbank（经 exam 返回）。
+
+## 8. 确认记录
+
+- [x] 类型全部在 `com.aiexam.modules.qbank.api`，exam 不依赖 qbank domain
+- [x] `markClosed` 对 DRAFT/其他状态抛 409 `PAPER_NOT_PUBLISHED`；CLOSED 幂等
+- [x] `getPaperForExam` 返回任意状态；不存在抛 `PAPER_NOT_FOUND`；exam 负责 DRAFT/CLOSED 映射
+- [x] DTO 空值语义按 §3
+- [x] 错误码以 `architecture §5.1` 为准，签名冻结
+
+**已确认**：李昕彤 ✅　周裔 ✅　孙宇萱 ✅　钱斓轩 ✅　日期 2026-12-05
