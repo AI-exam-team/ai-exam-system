@@ -5,15 +5,15 @@ import com.aiexam.common.security.Role;
 import com.aiexam.common.security.User;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
 import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
+import com.aiexam.modules.qbank.dto.response.QuestionResp;
 import com.aiexam.modules.qbank.exception.ForbiddenException;
 import com.aiexam.modules.qbank.service.QbankService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/qbank")
+@RequestMapping("/api/v1")
 public class QbankController {
-
     private final QbankService qbankService;
 
     public QbankController(QbankService qbankService) {
@@ -27,7 +27,7 @@ public class QbankController {
         if (!Role.TEACHER.equals(user.role())) {
             throw new ForbiddenException("仅教师可创建题目");
         }
-        return qbankService.createQuestion(req);
+        return qbankService.createQuestion(req, user.userId());
     }
 
     @PutMapping("/questions/{id}")
@@ -38,16 +38,21 @@ public class QbankController {
         if (!Role.TEACHER.equals(user.role())) {
             throw new ForbiddenException("仅教师可修改题目");
         }
-        qbankService.updateQuestion(id, req);
+        qbankService.updateQuestion(id, req, user.userId());
     }
 
-    @PostMapping("/questions/{id}/activate")
-    public void activateQuestion(
+    /**
+     * Issue #40 契约提案：题目激活命令
+     * PUT /api/v1/questions/{id}/activate
+     * 无请求体；返回题目视图QuestionResp
+     */
+    @PutMapping("/questions/{id}/activate")
+    public QuestionResp activateQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @PathVariable String id) {
         if (!Role.TEACHER.equals(user.role())) {
-            throw new ForbiddenException("仅教师可激活题目");
+            throw new ForbiddenException("仅教师角色可执行激活");
         }
-        qbankService.activateQuestion(id);
+        return qbankService.activateQuestion(id, user.userId());
     }
 }
