@@ -1,13 +1,10 @@
-package com.exam.qbank.service;
+package com.aiexam.modules.qbank.service;
 
-import com.exam.qbank.dto.request.QuestionCreateReq;
-import com.exam.qbank.dto.request.QuestionUpdateReq;
-import com.exam.qbank.dto.response.QuestionResp;
-import java.util.List;
+import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
+import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
 
 public interface QbankService {
-    //==== T3 Issue‑40 接口 ====
-    QuestionResp createQuestion(String creatorSubject, QuestionCreateReq req);
-    QuestionResp updateQuestion(String creatorSubject, String qId, QuestionUpdateReq req);
-    List<QuestionResp> listMyQuestion(String creatorSubject, String status);
+    String createQuestion(QuestionCreateReq req);
+    void updateQuestion(String id, QuestionUpdateReq req);
+    void activateQuestion(String id);
 }
