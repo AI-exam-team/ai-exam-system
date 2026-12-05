@@ -71,7 +71,7 @@ spring:
     exclude:
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
       - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
 ```
 
 - 不采用「`application-dev.yml` 写 `exclude: []` 覆盖」的做法：profile 专属配置无法可靠清空列表（空列表不产生索引键，会回落到 `application.yml` 的排除项）。条件文档从源头让 `dev` / `demo` 不匹配，结果确定。
