@@ -1,30 +1,65 @@
-import lombok.Data;
+package com.aiexam.modules.qbank.dto.request;
+
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
 import java.util.List;
 
-@Data
 public class QuestionCreateReq {
     @NotBlank
+    private String title;
+    private String content;
+    @Positive
+    private BigDecimal totalScore;
     private String type;
-    @NotBlank
-    private String stem;
-    @NotBlank
-    private String referenceAnswer;
-    @NotNull
-    private Integer totalScore;
-    @NotEmpty
-    private List<RubricItemReq> rubric;
+    private Integer order;
+    private List<RubricItemReq> rubrics;
 
-    // ✅ 1. static静态内部类；✅2. 内部类单独加@Data；✅3.字段名改为order（匹配contract‑v0.1入参JSON）
-    @Data
-    public static class RubricItemReq {
-        @NotBlank
-        private String description;
-        @NotNull
-        private Integer score;
-        @NotNull
-        private Integer order;
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public BigDecimal getTotalScore() {
+        return totalScore;
+    }
+
+    public void setTotalScore(BigDecimal totalScore) {
+        this.totalScore = totalScore;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public Integer getOrder() {
+        return order;
+    }
+
+    public void setOrder(Integer order) {
+        this.order = order;
+    }
+
+    public List<RubricItemReq> getRubrics() {
+        return rubrics;
+    }
+
+    public void setRubrics(List<RubricItemReq> rubrics) {
+        this.rubrics = rubrics;
     }
 }
