@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS answer_items (
     CONSTRAINT fk_answer_item_sheet FOREIGN KEY (answer_sheet_id) REFERENCES answer_sheets(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 7. 评分结果表 (grade_results) - contract §2.5
+-- 7. 评分结果表 (grade_results) - ADR-003 §6（审计字段）/ contract §2.5
 -- (answer_sheet_id, question_id) 唯一；AI 建议分与教师确认分同时保留，留痕不覆盖。
 CREATE TABLE IF NOT EXISTS grade_results (
     id VARCHAR(36) NOT NULL PRIMARY KEY,
@@ -101,6 +101,15 @@ CREATE TABLE IF NOT EXISTS grade_results (
     rubric_hits JSON NULL,
     ai_score INT NULL,
     ai_reason MEDIUMTEXT NULL,
+    -- ADR-003 §6：AI 调用审计字段（原响应只存脱敏正文，不含密钥/地址）
+    model_name VARCHAR(64) NULL,
+    prompt_version VARCHAR(64) NULL,
+    raw_response MEDIUMTEXT NULL,
+    attempt_count INT NOT NULL DEFAULT 0,
+    current_attempt INT NOT NULL DEFAULT 0,
+    last_error_code VARCHAR(64) NULL,
+    requested_by VARCHAR(36) NULL,
+    requested_at DATETIME(3) NULL,
     reviewed_score INT NULL,
     review_comment MEDIUMTEXT NULL,
     reviewed_by VARCHAR(36) NULL,
@@ -111,6 +120,8 @@ CREATE TABLE IF NOT EXISTS grade_results (
     CONSTRAINT fk_grade_result_sheet FOREIGN KEY (answer_sheet_id) REFERENCES answer_sheets(id) ON DELETE CASCADE,
     CONSTRAINT chk_grade_ai_status CHECK (ai_status IN ('NOT_STARTED', 'PENDING', 'SUCCEEDED', 'FAILED')),
     CONSTRAINT chk_grade_ai_score CHECK (ai_score IS NULL OR ai_score >= 0),
+    CONSTRAINT chk_grade_attempt_count CHECK (attempt_count >= 0),
+    CONSTRAINT chk_grade_current_attempt CHECK (current_attempt >= 0),
     CONSTRAINT chk_grade_reviewed_score CHECK (reviewed_score IS NULL OR reviewed_score >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

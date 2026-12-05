@@ -97,10 +97,29 @@ SQL
 | --- | --- |
 | `answer_sheets` | `adr/ADR-002-exam-submit-idempotency.md`；`(paper_id, student_id)` 唯一 |
 | `answer_items` | 答卷答案明细；`(answer_sheet_id, question_id)` 唯一 |
-| `grade_results` | `spec/contract-v0.1.md` §2.5；保留 `ai_score` 与 `reviewed_score` |
+| `grade_results` | `adr/ADR-003-grading-ai-invocation-and-idempotency.md` §6（含 8 个 AI 调用审计字段）；`spec/contract-v0.1.md` §2.5 的评分与复核字段 |
 | `grade_publications` | `spec/module-03-grading.md` G-06；每张试卷最多一条发布记录 |
 
 > 成绩不建独立表：`finalScore` 由各题 `reviewed_score` 汇总，避免双写。
+
+### 5.1 已有库升级（本次新增审计字段）
+
+`schema.sql` 使用 `CREATE TABLE IF NOT EXISTS`，**不会**给已存在的 `grade_results` 补列。
+本地库若创建于本次变更之前，先执行以下语句（或 `docker compose down -v` 重建数据卷）：
+
+```sql
+ALTER TABLE grade_results
+    ADD COLUMN model_name VARCHAR(64) NULL,
+    ADD COLUMN prompt_version VARCHAR(64) NULL,
+    ADD COLUMN raw_response MEDIUMTEXT NULL,
+    ADD COLUMN attempt_count INT NOT NULL DEFAULT 0,
+    ADD COLUMN current_attempt INT NOT NULL DEFAULT 0,
+    ADD COLUMN last_error_code VARCHAR(64) NULL,
+    ADD COLUMN requested_by VARCHAR(36) NULL,
+    ADD COLUMN requested_at DATETIME(3) NULL,
+    ADD CONSTRAINT chk_grade_attempt_count CHECK (attempt_count >= 0),
+    ADD CONSTRAINT chk_grade_current_attempt CHECK (current_attempt >= 0);
+```
 
 ## 6. 实测记录（2026-12-04）
 
