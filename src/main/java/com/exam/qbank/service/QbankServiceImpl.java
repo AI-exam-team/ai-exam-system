@@ -1,141 +1,156 @@
-package com.exam.qbank.service;
+package com.aiexam.modules.qbank.service.impl;
 
-import com.exam.qbank.dto.request.QuestionCreateReq;
-import com.exam.qbank.dto.request.QuestionUpdateReq;
-import com.exam.qbank.dto.response.QuestionResp;
-import com.exam.qbank.dto.response.RubricItemResp;
-import com.exam.qbank.entity.Question;
-import com.exam.qbank.entity.RubricItem;
-import com.exam.qbank.entity.enums.QuestionStatus;
-import com.exam.qbank.entity.enums.QuestionType;
-import com.exam.qbank.exception.BusinessConflictException;
-import com.exam.qbank.repository.QuestionRepository;
-import com.exam.qbank.repository.RubricItemRepository;
-import lombok.RequiredArgsConstructor;
+import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
+import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
+import com.aiexam.modules.qbank.dto.request.RubricItemReq;
+import com.aiexam.modules.qbank.exception.BadRequestException;
+import com.aiexam.modules.qbank.exception.BusinessConflictException;
+import com.aiexam.modules.qbank.exception.QuestionNotFoundException;
+import com.aiexam.modules.qbank.service.QbankService;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionCallbackWithoutResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
+import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class QbankServiceImpl implements QbankService {
-    private final QuestionRepository questionRepo;
-    private final RubricItemRepository rubricRepo;
 
-    private static final List<String> BAN_WORDS = List.of("以及", "等等", "酌情", "其他合理");
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public QuestionResp createQuestion(String creatorSubject, QuestionCreateReq req) {
-        //1、校验评分点总和等于题目总分
-        int rubricSum = req.getRubric().stream().mapToInt(QuestionCreateReq.RubricItemReq::getScore).sum();
-        if(rubricSum != req.getTotalScore()){
-            throw new BusinessConflictException("RUBRIC_SCORE_MISMATCH");
-        }
-        //2、禁用词校验
-        for(var ri : req.getRubric()){
-            boolean hitBan = BAN_WORDS.stream().anyMatch(ri.getDescription()::contains);
-            if(hitBan){
-                throw new BusinessConflictException("RUBRIC_DESCRIPTION_VAGUE");
-            }
-        }
-
-        Question q = new Question();
-        q.setType(QuestionType.valueOf(req.getType()));
-        q.setStem(req.getStem());
-        q.setReferenceAnswer(req.getReferenceAnswer());
-        q.setTotalScore(req.getTotalScore());
-        q.setStatus(QuestionStatus.DRAFT);
-        q.setCreatedBy(creatorSubject);
-
-        List<RubricItem> rubricList = req.getRubric().stream().map(r->{
-            RubricItem item = new RubricItem();
-            item.setDescription(r.getDescription());
-            item.setScore(r.getScore());
-            item.setSortOrder(r.getSortOrder());
-            return item;
-        }).collect(Collectors.toList());
-        q.setRubrics(rubricList);
-        Question saved = questionRepo.save(q);
-        return convertQuestion(saved);
+    public QbankServiceImpl(JdbcTemplate jdbcTemplate, TransactionTemplate transactionTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public QuestionResp updateQuestion(String creatorSubject, String qId, QuestionUpdateReq req) {
-        Question q = questionRepo.findById(qId).orElseThrow();
-        //权限：只能修改自己创建的题目
-        if(!q.getCreatedBy().equals(creatorSubject)){
-            throw new org.springframework.security.access.AccessDeniedException("not owner");
+    public String createQuestion(QuestionCreateReq req) {
+        // FR-2：至少一条评分点
+        if (req.getRubrics() == null || req.getRubrics().isEmpty()) {
+            throw new BusinessConflictException("题目必须至少包含一条评分点");
         }
-        //ADR‑001锁题规则：题目被任意PUBLISHED试卷引用，禁止修改返回409 QUESTION_ALREADY_USED
-        long refCount = questionRepo.countPublishedPaperReferQuestion(qId);
-        if(refCount > 0){
-            throw new BusinessConflictException("QUESTION_ALREADY_USED");
+        BigDecimal rubricSum = sumRubricScore(req.getRubrics());
+        if (rubricSum.compareTo(req.getTotalScore()) != 0) {
+            throw new BusinessConflictException("评分点总分与题目总分不一致");
+        }
+        // 简单校验分值不能负
+        for (RubricItemReq item : req.getRubrics()) {
+            if (item.getScore().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BadRequestException("评分分值不能为负数");
+            }
         }
 
-        //更新rubric，重新执行全套校验
-        if(req.getRubric() != null && !req.getRubric().isEmpty()){
-            int sum = req.getRubric().stream().mapToInt(QuestionCreateReq.RubricItemReq::getScore).sum();
-            if(sum != req.getTotalScore()){
-                throw new BusinessConflictException("RUBRIC_SCORE_MISMATCH");
-            }
-            for(var ri : req.getRubric()){
-                boolean hitBan = BAN_WORDS.stream().anyMatch(ri.getDescription()::contains);
-                if(hitBan){
-                    throw new BusinessConflictException("RUBRIC_DESCRIPTION_VAGUE");
+        String qid = UUID.randomUUID().toString();
+        final String questionId = qid;
+        transactionTemplate.execute(new TransactionCallbackWithoutResult() {
+            @Override
+            protected void doInTransactionWithoutResult(TransactionStatus status) {
+                // 插入题目，初始状态 DRAFT
+                jdbcTemplate.update("""
+                                INSERT INTO questions(id, title, content, total_score, type, sort_order, status)
+                                VALUES (?, ?, ?, ?, ?, ?, ?)
+                                """,
+                        questionId,
+                        req.getTitle(),
+                        req.getContent(),
+                        req.getTotalScore(),
+                        req.getType(),
+                        req.getOrder(),
+                        "DRAFT");
+                // 批量插入评分点，绑定 question_id
+                for (RubricItemReq r : req.getRubrics()) {
+                    jdbcTemplate.update("""
+                                    INSERT INTO rubric_items(id, question_id, description, score, sort_order)
+                                    VALUES (?, ?, ?, ?, ?)
+                                    """,
+                            UUID.randomUUID().toString(),
+                            questionId,
+                            r.getDescription(),
+                            r.getScore(),
+                            r.getOrder());
                 }
             }
-            List<RubricItem> newRubric = req.getRubric().stream().map(r->{
-                RubricItem ri = new RubricItem();
-                ri.setQuestionId(q.getId());
-                ri.setDescription(r.getDescription());
-                ri.setScore(r.getScore());
-                ri.setSortOrder(r.getSortOrder());
-                return ri;
-            }).collect(Collectors.toList());
-            q.setRubrics(newRubric);
-        }
-
-        Optional.ofNullable(req.getType()).ifPresent(t-> q.setType(QuestionType.valueOf(t)));
-        Optional.ofNullable(req.getStem()).ifPresent(q::setStem);
-        Optional.ofNullable(req.getReferenceAnswer()).ifPresent(q::setReferenceAnswer);
-        Optional.ofNullable(req.getTotalScore()).ifPresent(q::setTotalScore);
-
-        Question updated = questionRepo.save(q);
-        return convertQuestion(updated);
+        });
+        return qid;
     }
 
     @Override
-    public List<QuestionResp> listMyQuestion(String creatorSubject, String status) {
-        QuestionStatus st = QuestionStatus.valueOf(status);
-        List<Question> list = questionRepo.findByCreatedByAndStatus(creatorSubject, st);
-        return list.stream().map(this::convertQuestion).collect(Collectors.toList());
+    public void updateQuestion(String id, QuestionUpdateReq req) {
+        // 先查题目是否存在
+        Integer exist = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM questions WHERE id = ?", Integer.class, id);
+        if (exist == null || exist == 0) {
+            throw new QuestionNotFoundException("题目不存在");
+        }
+
+        // 如果传入 rubric 列表，校验总分一致性
+        if (req.getRubrics() != null && !req.getRubrics().isEmpty()) {
+            BigDecimal rubricSum = sumRubricScore(req.getRubrics());
+            if (rubricSum.compareTo(req.getTotalScore()) != 0) {
+                throw new BusinessConflictException("更新后评分点总分和题目总分不一致");
+            }
+            for (RubricItemReq item : req.getRubrics()) {
+                if (item.getScore().compareTo(BigDecimal.ZERO) < 0) {
+                    throw new BadRequestException("评分分值不能为负数");
+                }
+            }
+            // 事务：删除旧评分点 + 插入新评分点 + 更新题目
+            transactionTemplate.execute(new TransactionCallbackWithoutResult() {
+                @Override
+                protected void doInTransactionWithoutResult(TransactionStatus status) {
+                    updateQuestionBase(id, req);
+                    jdbcTemplate.update("DELETE FROM rubric_items WHERE question_id = ?", id);
+                    for (RubricItemReq r : req.getRubrics()) {
+                        jdbcTemplate.update("""
+                                        INSERT INTO rubric_items(id, question_id, description, score, sort_order)
+                                        VALUES (?, ?, ?, ?, ?)
+                                        """,
+                                UUID.randomUUID().toString(),
+                                id,
+                                r.getDescription(),
+                                r.getScore(),
+                                r.getOrder());
+                    }
+                }
+            });
+        } else {
+            // 不传 rubric：只更新题目基础信息，保留原有评分点
+            updateQuestionBase(id, req);
+        }
     }
 
-    //对象转换工具
-    private QuestionResp convertQuestion(Question q){
-        QuestionResp resp = new QuestionResp();
-        resp.setId(q.getId());
-        resp.setType(q.getType());
-        resp.setStem(q.getStem());
-        resp.setReferenceAnswer(q.getReferenceAnswer());
-        resp.setTotalScore(q.getTotalScore());
-        resp.setStatus(q.getStatus());
-        resp.setCreatedBy(q.getCreatedBy());
-        resp.setCreatedAt(q.getCreatedAt());
-        List<RubricItemResp> rubricResps = q.getRubrics().stream().map(ri->{
-            RubricItemResp rr = new RubricItemResp();
-            rr.setId(ri.getId());
-            rr.setDescription(ri.getDescription());
-            rr.setScore(ri.getScore());
-            rr.setSortOrder(ri.getSortOrder());
-            return rr;
-        }).collect(Collectors.toList());
-        resp.setRubric(rubricResps);
-        return resp;
+    @Override
+    public void activateQuestion(String id) {
+        String status = jdbcTemplate.queryForObject("SELECT status FROM questions WHERE id = ?", String.class, id);
+        if (status == null) {
+            throw new QuestionNotFoundException("题目不存在");
+        }
+        if (!"DRAFT".equals(status)) {
+            throw new BusinessConflictException("仅草稿状态题目可以激活为 ACTIVE");
+        }
+        jdbcTemplate.update("UPDATE questions SET status = ? WHERE id = ?", "ACTIVE", id);
+    }
+
+    private BigDecimal sumRubricScore(java.util.List<RubricItemReq> rubrics) {
+        return rubrics.stream()
+                .map(RubricItemReq::getScore)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private void updateQuestionBase(String id, QuestionUpdateReq req) {
+        jdbcTemplate.update("""
+                        UPDATE questions
+                        SET title = ?, content = ?, total_score = ?, type = ?, sort_order = ?
+                        WHERE id = ?
+                        """,
+                req.getTitle(),
+                req.getContent(),
+                req.getTotalScore(),
+                req.getType(),
+                req.getOrder(),
+                id);
     }
 }
