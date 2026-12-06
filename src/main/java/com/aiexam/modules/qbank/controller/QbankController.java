@@ -9,6 +9,7 @@ import com.aiexam.modules.qbank.dto.response.QuestionResp;
 import com.aiexam.modules.qbank.exception.ForbiddenException;
 import com.aiexam.modules.qbank.service.QbankService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.context.annotation.Profile;
 
@@ -22,7 +23,8 @@ public class QbankController {
         this.qbankService = qbankService;
     }
 
-    @PostMapping("/questions")
+    @PostMapping  // 修改点：去掉 ("/questions")，避免路径变成 /api/v1/questions/questions
+    @ResponseStatus(HttpStatus.CREATED) // 修改点：规定返回 201
     public String createQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @Valid @RequestBody QuestionCreateReq req) {
@@ -32,7 +34,7 @@ public class QbankController {
         return qbankService.createQuestion(req, user.userId());
     }
 
-    @PutMapping("/questions/{id}")
+    @PutMapping("/{id}") // 同理，去掉 "/questions"
     public void updateQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @PathVariable String id,
@@ -43,12 +45,7 @@ public class QbankController {
         qbankService.updateQuestion(id, req, user.userId());
     }
 
-    /**
-     * Issue #40 契约提案：题目激活命令
-     * PUT /api/v1/questions/{id}/activate
-     * 无请求体；返回题目视图QuestionResp
-     */
-    @PutMapping("/questions/{id}/activate")
+    @PutMapping("/{id}/activate")
     public QuestionResp activateQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @PathVariable String id) {
