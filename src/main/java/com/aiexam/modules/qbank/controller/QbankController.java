@@ -23,18 +23,19 @@ public class QbankController {
         this.qbankService = qbankService;
     }
 
-    @PostMapping  // 修改点：去掉 ("/questions")，避免路径变成 /api/v1/questions/questions
-    @ResponseStatus(HttpStatus.CREATED) // 修改点：规定返回 201
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public String createQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @Valid @RequestBody QuestionCreateReq req) {
         if (!Role.TEACHER.equals(user.role())) {
             throw new ForbiddenException("仅教师可创建题目");
         }
-        return qbankService.createQuestion(req, user.userId());
+        // 修改点：user.userId() 改为 user.id()
+        return qbankService.createQuestion(req, user.id());
     }
 
-    @PutMapping("/{id}") // 同理，去掉 "/questions"
+    @PutMapping("/{id}")
     public void updateQuestion(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @PathVariable String id,
@@ -42,7 +43,8 @@ public class QbankController {
         if (!Role.TEACHER.equals(user.role())) {
             throw new ForbiddenException("仅教师可修改题目");
         }
-        qbankService.updateQuestion(id, req, user.userId());
+        // 修改点：user.userId() 改为 user.id()
+        qbankService.updateQuestion(id, req, user.id());
     }
 
     @PutMapping("/{id}/activate")
@@ -52,6 +54,7 @@ public class QbankController {
         if (!Role.TEACHER.equals(user.role())) {
             throw new ForbiddenException("仅教师角色可执行激活");
         }
-        return qbankService.activateQuestion(id, user.userId());
+        // 修改点：user.userId() 改为 user.id()
+        return qbankService.activateQuestion(id, user.id());
     }
 }
