@@ -10,9 +10,11 @@ import com.aiexam.modules.qbank.exception.ForbiddenException;
 import com.aiexam.modules.qbank.service.QbankService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.context.annotation.Profile;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("/api/v1/questions")
+@Profile({"dev", "demo"})
 public class QbankController {
     private final QbankService qbankService;
 
