@@ -2,16 +2,20 @@ package com.aiexam;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+// 下面这三个包路径，注意顺序是 autoconfigure.jdbc，而不是 jdbc.autoconfigure
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
+import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 
-/**
- * 默认不自动装配数据源；dev / demo profile 由 {@code DatabaseConfig} 手动装配。
- * 这样没有 MySQL 的单元/集成测试与 CI 仍可启动。
- */
-@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)
+@SpringBootApplication(exclude = {
+    DataSourceAutoConfiguration.class,
+    HibernateJpaAutoConfiguration.class,
+    JpaRepositoriesAutoConfiguration.class
+})
 public class AiExamApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(AiExamApplication.class, args);
     }
+
 }
