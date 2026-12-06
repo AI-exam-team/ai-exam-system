@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.jdbc.datasource.DataSourceLookup;
+// 删除这一行：import org.springframework.jdbc.datasource.DataSourceLookup; 
 import jakarta.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 
