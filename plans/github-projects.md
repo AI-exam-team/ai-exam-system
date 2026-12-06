@@ -1,138 +1,152 @@
-# GitHub Projects 看板方案
+# GitHub Projects 看板使用说明
 
-> 状态：仓库已于 2026-10-31 接入 GitHub；看板已创建：<https://github.com/orgs/AI-exam-team/projects/2>，5 个状态列已配置。其余字段、自动化、仓库关联与成员权限按第六节继续确认。
-> 看板是**进度唯一依据**；口头同步、聊天记录、文档里的“已完成”都不算数，以看板卡片状态为准。
+> 状态：2026-12-03 更新，对应当前 Project #2 的实际配置。
+> 看板：<https://github.com/orgs/AI-exam-team/projects/2>
+> 看板是**进度唯一依据**；微信群只做提醒和讨论，群里说“看过了”“做完了”不作为状态或评审依据。
 
-## 一、看板列（Status）
+## 一、5 分钟上手
 
-| 列 | 含义 | 进入条件 | 退出条件 |
-| --- | --- | --- | --- |
-| Backlog | 已建 Issue、尚未排期 | Issue 创建完成并通过模板自检 | 被排入本周 |
-| This Week | 本周承诺完成 | 周会确认排期、有负责人 | 开始动手 |
-| In Progress | 正在实现/编写 | 已从 `main` 拉出任务分支 | 自检完成、准备提 PR |
-| Review | 等待评审 | 分支已提交、PR 已创建并绑定 Issue | PR 合并或打回 |
-| Done | 已合并/验收通过 | PR 合并、验收标准全部勾选 | — |
+1. 打开 Project #2，默认看到 `本轮看板`。
+2. 找自己的卡：点 `我的任务` 视图（自动筛选 `assignee:@me`）。
+3. 开始干活：把卡片拖到 **In Progress**。
+4. 提交 PR：先绑定 Issue（PR 首行 `Closes #编号`），再把卡片拖到 **Review**，并在 `Review assignment` 写评审人。
+5. 被卡住：拖到 **Blocked**，在 `Dependency reference` 写被什么卡住。
+6. PR 合并后：卡片会自动变 **Done**；没变就手动拖，并确认卡片确实关联了 PR。
+7. 新任务：先建 Issue，工作流会自动加入看板并置为 **Todo**。
 
-规则：
+---
 
-- 一张卡片同一时间只能处于一列，禁止“一张卡拆成多条进度评论”代替状态流转。
-- `Done` 只由 PR 合并（或明确验收结论）触发；未合并的“本地做完了”不算 Done。
-- 阻塞时保留在原列并加 `blocked` 标记/评论，不回退到 Backlog，避免进度失真。
+## 二、状态（Status）与流转
 
-## 二、自定义字段
-
-| 字段 | 类型 | 取值 | 说明 |
-| --- | --- | --- | --- |
-| Status | 内置单选项 | Backlog / This Week / In Progress / Review / Done | 看板列，见上表 |
-| Module | 单选项 | `qbank` / `exam` / `grading` / `docs` / `infra` | 与目录、CODEOWNERS 路由一致 |
-| Owner | 文本 | 1 名主负责人（真名或角色名） | 与 Issue 的 Assignee 保持同一人 |
-| Issue | 文本 | `Issue-101` 等规划编号 | 兼作与 Issue 的交叉引用；GitHub 原生关联仍以实际 `#编号` 为准 |
-| Priority | 单选项 | `P0` / `P1` / `P2` | P0 阻塞本周交付；P1 本周应完成；P2 有余力再做 |
-
-可选补充：`Start date` / `Target date`（本周排期用），不要引入工时估算字段，避免把看板做成甘特图。
-
-## 三、标签体系
-
-### 3.1 核心标签（本周强制）
-
-| 类别 | 标签 | 用途 |
+| 状态 | 含义 | 谁负责维护 |
 | --- | --- | --- |
-| 类型 | `spec` | 需求/规格/契约文档变更 |
-| 类型 | `feature` | 功能或工程能力建设 |
-| 类型 | `test` | 测试、验收、演练验证 |
-| 类型 | `bug` | 可复现缺陷 |
-| 模块 | `qbank` | 题库与组卷 |
-| 模块 | `exam` | 在线考试与答卷 |
-| 模块 | `grading` | AI 主观题阅卷与教师复核 |
+| `Todo` | 已排入看板、还没开始（默认值） | 自动加入时设置 |
+| `In Progress` | 正在开发/撰写 | 执行人开始工作时自己拖 |
+| `Review` | PR 已提交，等待评审/复审 | 执行人提 PR 后拖入 |
+| `Blocked` | 被依赖、决策或他人工作阻塞 | 执行人拖入并写依赖 |
+| `Done` | PR 已合并并完成验收 | 工作流自动；负责人兜底 |
 
-### 3.2 扩展标签（按需）
+**流转规则**
 
-`docs`（上下文、协作制度）、`infra`（仓库、CI、看板）、`priority:p0/p1/p2`（与看板 Priority 字段同步，便于按标签筛选）。
+```
+Todo → In Progress → Review → Done
+             ↓            ↓
+          Blocked ────────┘（解除后回到原状态）
+```
 
-### 3.3 与现有 Issue 模板的兼容
+- 一张卡同一时间只在一个状态，不允许用评论代替状态流转。
+- **Done 的条件是 PR 已合并**；只“本地做完”不是 Done。
+- 被阻塞时进入 `Blocked`，解除后回到进入 Blocked 之前的状态。
+- 不允许跳过 `Review` 直接进 `Done`（紧急回滚除外，需在 Issue 说明原因）。
 
-`.github/ISSUE_TEMPLATE/` 当前默认标签为 `type:task` / `type:bug`。接入远端时二选一，不要长期并存：
+---
 
-- 方案 A（推荐）：把模板默认标签改为 `feature` / `bug`，与本文对齐。
-- 方案 B：保留 `type:*`，在接入时建立映射 `type:task → feature|spec|docs|infra`、`type:bug → bug`，并同步更新模板说明。
+## 三、4 个视图
 
-一条 Issue 至少 1 个类型标签 + 1 个模块标签（纯文档/基础设施任务可用 `docs`/`infra` 代替模块标签）。
+| 视图 | 布局 | 筛选 | 用途 |
+| --- | --- | --- | --- |
+| `本轮看板` | Board | 无 | 全量任务按状态分列，总览 |
+| `待评审` | Table | `status:Review` | 列出待评审的 PR/任务，含 PR 链接、评审安排、截止日期 |
+| `我的任务` | Table | `assignee:@me` | 每人查看自己负责的任务 |
+| `阻塞与依赖` | Table | `status:Blocked` | 集中查看被阻塞任务及依赖备注 |
 
-## 四、强制规则
+---
 
-1. **Issue 先行**：所有任务（含文档、演练）必须先建 Issue，再进看板。禁止“先干活后补 Issue”。
-2. **PR 必须绑定 Issue**：PR 描述首行使用 `Closes #<实际编号>`；一个 PR 只解决一张主 Issue，关联其他 Issue 用 `Refs #N`。
-3. **只有 Review 列的任务才允许提 PR**：实现或文档完成并自检后，先把卡片移到 `Review`，再创建 PR。未进 Review 就提 PR 视为流程违规，评审可要求撤回。
-4. **看板是进度唯一依据**：周报、站会、验收均以看板为准；Issue 关闭但卡片未动的，由 Owner 当天修正。
-5. **Owner 唯一**：每张卡只有 1 名 Owner；Reviewer 通过 PR 指定，不占用 Owner 字段。
-6. **不跨列跳步**：允许 Backlog → This Week → In Progress → Review → Done，不允许跳过 Review 直接 Done（紧急回滚除外，需在卡片注明原因）。
+## 四、字段说明
 
-## 五、自动化（接远端后配置）
+| 字段 | 类型 | 取值/写法 | 填写时机 |
+| --- | --- | --- | --- |
+| `Status` | 单选项（内置） | Todo / In Progress / Review / Done / Blocked | 随任务进展实时更新 |
+| `Assignees` | 内置人员 | 1 名主负责人 | 认领任务时设置 |
+| `Iteration` | 迭代 | `第11周`（Dec 02–08）、`第12周`、`第13周` | 周会排期时选 |
+| `Priority` | 单选项 | `High` / `Medium` / `Low` | 排期时设置，不要全员 High |
+| `Due date` | 日期 | 该周验收节点，如 Dec 08 | 排期时设置 |
+| `Review assignment` | 文本 | `主审：@账号；复审：@账号` | 提 PR、进入 Review 前填写 |
+| `Dependency reference` | 文本 | `依赖 #41`、`被 #52 阻塞` | 存在依赖或被阻塞时填写 |
 
-在 Project → Workflows 中启用：
+**优先级建议**：主线功能（题库录入 → 组卷 → 发布 → 考试 → 交卷 → AI 初评 → 复核 → 成绩发布 → 查分）用 `High`；配套校验、CI、文档用 `Medium` / `Low`。
 
-| 触发 | 动作 |
+**评审人规则**（来自 `agent-rules.md`）：
+- 至少 1 名**非作者**的模块 owner；
+- 契约类文件（`spec/`、`adr/`、接口契约）还必须由**集成负责人**评审；
+- 正式评审结论必须发生在 GitHub PR 上（Approve / Request changes），群聊表态不算。
+
+---
+
+## 五、每周配合流程
+
+| 时间 | 动作 | 谁 |
+| --- | --- | --- |
+| 周会 | 确认本周任务，填 `Iteration`、`Priority`、`Due date`、`Assignees` | 负责人 + 全员 |
+| 开发中 | 卡片拖入 `In Progress`；有依赖立即写 `Dependency reference` | 执行人 |
+| 提 PR | PR 绑定 Issue；卡片拖入 `Review`；填写 `Review assignment` | 执行人 |
+| 评审 | 在 PR 上给正式结论；需要修改则评论具体项 | 评审人 |
+| 合并后 | 确认卡片变 `Done`；未变则手动修正 | 负责人 |
+| 周五 | 清理已归档卡片；把 Blocked 项列入下周风险 | 负责人 |
+
+### 卡片填写示例（以 #44 为例）
+
+| 字段 | 值 |
 | --- | --- |
-| Issue opened | 加入项目，Status = Backlog，按标签填 Module |
-| Issue assigned | 建议提示（不自动改列，排期仍由周会决定） |
-| PR opened / linked | 关联 Issue 卡片移到 Review |
-| PR merged | 卡片移到 Done |
-| Issue closed | 若未合并，提醒 Owner 核对验收结论 |
-| 卡片在 In Progress 超过 3 天无更新 | 打 `stale` 标记并在周会复盘 |
+| Status | `In Progress` |
+| Assignees | `Ransoo-1019` |
+| Iteration | `第11周` |
+| Priority | `High` |
+| Due date | `Dec 08` |
+| Review assignment | `主审：@causalwill；复审：@Eternity1022` |
+| Dependency reference | `依赖 #41`（如有） |
 
-自动化只做“机械流转”，不替代人工排期与验收。
+---
 
-## 六、接入远端与创建步骤
+## 六、已启用的自动化
 
-### 6.0 实际落地记录（2026-10-31）
+| 工作流 | 触发 → 动作 | 状态 |
+| --- | --- | --- |
+| Auto-add to project | 新建/更新的开放 Issue 和 PR → 自动加入 Project（仓库 `ai-exam-system`，筛选 `is:issue,pr is:open`） | 启用 |
+| Item added to project | 条目加入 → `Status = Todo` | 启用 |
+| Pull request merged | PR 合并 → `Status = Done` | 启用 |
+| Item closed | Issue/PR 关闭 → `Status = Done` | 启用 |
+| Auto-add sub-issues to project | 子 Issue → 自动加入 | 启用 |
+| Auto-close issue | Issue 关闭规则 | 启用 |
+| Auto-archive items | 自动归档已完成项 | 启用 |
 
-| 项目 | 状态 |
+**约定**：`Review` 状态不自动化，由执行人提 PR 后手动拖入；其余自动化只做机械流转，不替代人工排期和评审。
+
+---
+
+## 七、维护纪律
+
+1. **不随意改结构**：状态选项、字段、视图由项目负责人统一维护；新增/删除字段前先在周会确认。
+2. **不删状态选项**：删除会同步清空已有卡片的该字段值，且不可撤销。
+3. **责任人唯一**：每张卡只有 1 名 Assignee；评审人写在 `Review assignment`，不占用 Assignee。
+4. **Issue 先行**：所有任务先建 Issue，再由工作流加入看板；不直接在 Project 里手建孤立卡片。
+5. **PR 绑定 Issue**：PR 描述首行 `Closes #编号`；关联其他 Issue 用 `Refs #N`。
+6. **看板为准**：周报、站会、验收都以看板卡片状态为准；Issue 已关闭但卡片未动的，Owner 当天修正。
+
+---
+
+## 八、常见问题
+
+**Q：卡片上看不到 “Linked pull requests” / “Development” 区块？**
+A：只有 Issue 关联了 PR 才会显示。没有区块说明该任务还没有 PR，保持 `Todo`/`In Progress` 即可。
+
+**Q：能不能补建第 10 周的迭代？**
+A：不能。GitHub 迭代的日期只能选今天及以后，`Nov 25 – Dec 1` 无法补建。第 10 周收尾任务 `Iteration` 留空，靠 `Status` 跟踪；需要周次标识时写在 Issue 标题或 `Dependency reference`。
+
+**Q：为什么评审人字段叫 `Review assignment` 而不是 `Reviewer`？**
+A：`Reviewer` 是 GitHub 保留字，无法作为字段名。
+
+**Q：PR 合并了但卡片还在 Review？**
+A：检查 PR 是否绑定了该 Issue（`Closes #N`）；没有绑定的不会自动流转，手动拖到 `Done` 并补关联。
+
+**Q：`Sync with issue status` 要不要开？**
+A：当前保持关闭。卡片状态由看板工作流维护；开启后 Issue 的 open/closed 会反向覆盖看板状态，容易与评审流程冲突。
+
+---
+
+## 九、变更记录
+
+| 日期 | 变更 |
 | --- | --- |
-| 远端仓库 | <https://github.com/AI-exam-team/ai-exam-system> |
-| 看板 | <https://github.com/orgs/AI-exam-team/projects/2>，名称「AI 智能考试系统」 |
-| 5 个状态列 | 已配置：`Backlog / This Week / In Progress / Review / Done` |
-| Issues | #2～#11 已创建，对应规划 Issue-101～110 |
-| 标签 | spec / feature / test / docs / infra / qbank / exam / grading 已创建 |
-| 待确认 | 仓库关联、Module/Priority 字段、Workflows、成员访问、Issue 在列中的摆放 |
-
-> 以下 1～8 步保留为操作指南；已完成部分以 6.0 表为准。
-
-前置：仓库已推到 GitHub，6 名成员有写权限，CODEOWNERS 占位符已替换。
-
-1. **创建 Project**
-   - 仓库页 → Projects → New project → 选择 **Board** 模板（或 Table 模板后切换 Board 视图）。
-   - 命名：`AI 智能考试系统 · 第 6 周及以后`；可见性按课程要求（建议 Private）。
-2. **创建列**
-   - 编辑内置 `Status` 字段，依次设置为：`Backlog`、`This Week`、`In Progress`、`Review`、`Done`；删除模板自带的 `Todo`/`In Progress`/`Done` 默认项后重建，确保名称完全一致。
-3. **创建字段**
-   - 按第二节新增 `Module`、`Owner`、`Issue`、`Priority`；`Status` 使用内置字段。
-4. **创建标签**
-   - 在仓库 Issues → Labels 中创建第三节标签；颜色建议：类型蓝/紫、模块绿、优先级红黄灰。
-   - 同步修改 `.github/ISSUE_TEMPLATE/task.md` 与 `bug.md` 的默认标签（见 3.3）。
-   - 也可用 CLI 批量创建：
-     ```bash
-     gh label create spec --color 1D76DB --description "规格与契约"
-     gh label create feature --color 0E8A16 --description "功能与工程能力"
-     gh label create test --color FBCA04 --description "测试与验收"
-     gh label create bug --color D73A4A --description "缺陷"
-     gh label create qbank --color 006B75 --description "题库与组卷"
-     gh label create exam --color 006B75 --description "在线考试与答卷"
-     gh label create grading --color 006B75 --description "AI 阅卷与复核"
-     ```
-5. **接入仓库**
-   - Project → Settings → Manage access，添加 6 名成员；
-   - 仓库 → Projects → 将本项目设为默认项目，新 Issue 自动加入。
-6. **配置自动化**
-   - 按第五节启用 Workflows，并用两张测试 Issue 验证流转。
-7. **分支保护**
-   - `main` 要求：必须 PR、至少 1 名非作者评审、CODEOWNERS 评审、对话解决、禁止强推与直推。
-8. **验收**
-   - 用 `Issue-104` 空 PR 演练走通 Backlog → … → Done 全流程；截图留档到 `docs/`（不提交业务代码）。
-
-## 七、本周落地状态
-
-- 远端仓库已接入，`main` 与四条分支已推送。
-- Issues #2～#11 已创建并打标签；已完成项已关闭，Issue #5（空 PR）与 Issue #8（看板）保持 open。
-- 看板已创建并配置 5 列：<https://github.com/orgs/AI-exam-team/projects/2>。
-- 空 PR：PR #1（`feature/issue-104-empty-pr` → `main`），已绑定 Issue #5，待非作者评审。
-- 待完成：把 Issue 放入看板并设置状态、关联仓库、配置字段与 Workflows、组员访问权限、CODEOWNERS 占位符替换。
+| 2026-10-31 | 看板创建，初始 5 列：Backlog / This Week / In Progress / Review / Done |
+| 2026-12-03 | 状态改为 Todo / In Progress / Review / Done / Blocked；新增 Iteration（第11–13周）、Priority、Due date、Review assignment、Dependency reference；建立 4 个视图；Auto-add 工作流扩展到 PR |
