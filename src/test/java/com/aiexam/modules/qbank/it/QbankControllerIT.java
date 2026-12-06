@@ -1,8 +1,8 @@
 package com.aiexam.modules.qbank.it;
 
-import com.aiexam.common.security.JwtAuthenticationFilter;
-import com.aiexam.common.security.Role;
-import com.aiexam.common.security.User;
+import com.aiexam.auth.JwtAuthenticationFilter;
+import com.aiexam.auth.Role;
+import com.aiexam.auth.User;
 import com.aiexam.modules.qbank.controller.QbankController;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
 import com.aiexam.modules.qbank.dto.request.RubricItemReq;
