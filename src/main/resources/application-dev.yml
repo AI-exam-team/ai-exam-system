@@ -8,8 +8,3 @@ app:
       teacher-password: ${APP_BOOTSTRAP_TEACHER_PASSWORD:}
       student-username: ${APP_BOOTSTRAP_STUDENT_USERNAME:}
       student-password: ${APP_BOOTSTRAP_STUDENT_PASSWORD:}
-spring:
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
