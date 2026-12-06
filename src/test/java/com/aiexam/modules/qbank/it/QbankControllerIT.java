@@ -37,9 +37,8 @@ public class QbankControllerIT {
     @MockBean // 修改点：改为 @MockBean
     private QbankService qbankService;
 
-    // 随便补一个字符串作为第三个参数（passwordHash）
-    private final User teacherUser = new User("t1", "teacherName", "password", Role.TEACHER);
-    private final User studentUser = new User("s1", "stuName", "password", Role.STUDENT);
+    private final User teacherUser = new User("t1", "teacherName", Role.TEACHER);
+    private final User studentUser = new User("s1", "stuName", Role.STUDENT);
 
     @Test
     void createQuestion_teacher_shouldCreated() throws Exception {
