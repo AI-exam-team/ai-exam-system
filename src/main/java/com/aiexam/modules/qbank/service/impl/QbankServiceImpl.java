@@ -11,9 +11,11 @@ import com.aiexam.modules.qbank.service.QbankService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.annotation.Profile;
 
 @Service
 @RequiredArgsConstructor
+@Profile({"dev", "demo"})
 public class QbankServiceImpl implements QbankService {
 
     private final QuestionRepository questionRepository;
