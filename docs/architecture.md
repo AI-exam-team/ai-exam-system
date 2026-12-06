@@ -144,6 +144,7 @@ qbank  ◄──── exam  ◄──── grading
 | `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） | 已登记（contract v0.1，2026-12-05 接口冻结新增） |
 | `QUESTION_NOT_ACTIVE` | 409 | 组卷引用非 `ACTIVE` 题目 | qbank | 待契约升版 |
 | `QUESTION_ALREADY_USED` | 409 | 题目被任一 `PUBLISHED` 试卷引用，禁止修改 | qbank | 待契约升版 |
+| `QUESTION_NOT_DRAFT` | 409 | 激活时题目为 `ARCHIVED`（当前不是可激活的 `DRAFT`） | qbank | 待契约升版 |
 | `ANSWER_NOT_SUBMITTED` | 409 | 对 `DRAFT` 答卷触发 AI 初评或人工复核 | grading | v0.3（已冻结） |
 | `AI_GRADING_IN_PROGRESS` | 409 | 同一题初评处于 `PENDING` 时重复触发 | grading | v0.3（已冻结） |
 | `AI_ATTEMPT_LIMIT_REACHED` | 409 | 单题实际模型调用达到 3 次且没有成功结果可复用 | grading | v0.3（已冻结） |
@@ -177,6 +178,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- | --- |
 | POST | `/api/v1/questions` | 建题（含评分点） | 201 `Question` | 409 `RUBRIC_SCORE_MISMATCH` / `RUBRIC_DESCRIPTION_VAGUE`、400 `VALIDATION_ERROR` |
 | PUT | `/api/v1/questions/{id}` | 修改题目 | 200 `Question` | 404 `QUESTION_NOT_FOUND`、409 `QUESTION_ALREADY_USED`、400 `VALIDATION_ERROR` |
+| PUT | `/api/v1/questions/{id}/activate` | 题目激活（`DRAFT → ACTIVE`） | 200 `Question` | 404 `QUESTION_NOT_FOUND`、403 `FORBIDDEN`、409 `QUESTION_NOT_DRAFT` |
 | GET | `/api/v1/questions?status=ACTIVE` | 建卷选题 | 200 `Question[]` | 401 |
 | POST | `/api/v1/papers` | 组卷，保存 `DRAFT` | 201 `Paper` | 409 `PAPER_SCORE_MISMATCH` / `QUESTION_NOT_ACTIVE`、400 `VALIDATION_ERROR` |
 | GET | `/api/v1/papers/{id}` | 试卷详情 | 200 `Paper` | 404 `PAPER_NOT_FOUND`、403 |
@@ -474,7 +476,7 @@ qbank  ◄──── exam  ◄──── grading
 
 ---
 
-> **待契约 v0.2 登记的错误码（3 个）**：`VALIDATION_ERROR`（400）、`QUESTION_NOT_ACTIVE`（409）、`QUESTION_ALREADY_USED`（409）。
+> **待契约 v0.2 登记的错误码（4 个）**：`VALIDATION_ERROR`（400）、`QUESTION_NOT_ACTIVE`（409）、`QUESTION_ALREADY_USED`（409）、`QUESTION_NOT_DRAFT`（409）。
 > 登记前这些码只在本文作为提案，不得在代码中先使用；接口按对应 HTTP 状态返回，`code` 字段暂用提案名并在 PR 中注明。
 > `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED` 已于 `spec/contract-v0.1.md` §5 登记，不在此列。
 
