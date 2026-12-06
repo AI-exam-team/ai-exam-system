@@ -2,16 +2,17 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v1.0（已冻结） |
-| 日期 | 2026-12-05 |
-| 确认人 | 李昕彤（集成/契约）、周裔（qbank 对接人）、孙宇萱（qbank Reviewer）、钱斓轩（exam） |
+| 版本 | v1.1（修订，签名冻结） |
+| 日期 | 2026-12-06 |
+| 确认人 | 李昕彤（集成/契约）、周裔（qbank 对接人）、孙宇萱（qbank Reviewer）；钱斓轩（exam）待本 PR review 确认 |
 | 依据 | `docs/architecture.md` §5.1 / §6.3.3 / §6.5 / §6.5.1；`adr/ADR-004`（已接受）；`adr/ADR-001`；`adr/ADR-002` |
-| 状态 | **已冻结（2026-12-05），T5–T7 按此实现** |
+| 状态 | **签名与行为已冻结（2026-12-05），T5–T7 按此实现**；v1.1 按 #90 评审修订 |
 
 > 变更记录：
 > - v0.2 按钱斓轩评审补齐 `markClosed` 的 DRAFT 分支、`getPaperForExam` 的异常/可见性、类型包归属与空值语义；签字人加入孙宇萱。
 > - v0.3 采纳「显式报错」方案：`markClosed` 对 DRAFT/其他状态抛 409 `PAPER_NOT_PUBLISHED`，新增错误码登记项。
 > - v1.0 周裔、孙宇萱、钱斓轩、李昕彤确认；签名与行为冻结，进入 T5–T7 实现。
+> - v1.1 按 #90 评审修订：错误码在 `spec/contract-v0.1.md` §5 正式登记；`items` 空值语义对齐 contract §2.3；文档移入 `spec/qbank-api-v1.md`；移除评审人预填确认。
 
 ## 1. 类型归属（exam 只依赖 `.api`）
 
@@ -87,7 +88,7 @@ public enum PaperStatus { DRAFT, PUBLISHED, CLOSED }
 | 字段 | DRAFT | PUBLISHED / CLOSED |
 | --- | --- | --- |
 | `startAt` / `endAt` / `publishedAt` | 可空 | 非空 |
-| `items` | 可为空列表 | 非空 |
+| `items` | 非 null，至少 1 项（contract §2.3） | 非 null，至少 1 项 |
 | `createdBy` | 必填 | 必填 |
 | 快照来源 | 基线快照 | 冻结的正式快照（ADR-001） |
 
@@ -150,8 +151,8 @@ qbank 内单事务完成：
 
 - 统一抛 `PaperException(String code, String message)`；exam 映射为 HTTP 响应。
 - 错误码：`PAPER_NOT_FOUND`、`FORBIDDEN`、`PAPER_NOT_DRAFT`、`EMPTY_PAPER`、`PAPER_SCORE_MISMATCH`、`INVALID_EXAM_WINDOW`、**`PAPER_NOT_PUBLISHED`（新增，仅 markClosed）**。
-- **登记状态说明**：`PAPER_NOT_DRAFT`、`PAPER_NOT_PUBLISHED` 等在 `architecture.md §5.1` 仍标「待契约升版」，`contract v0.3` 尚未登记；本文冻结的是**签名与行为**，错误码最终以 §5.1 为准，契约升版时同步登记。
-- `contract v0.1` 中这些错误码的「产生模块」仍写 exam；ADR-004 后实际由 qbank 产生、exam 映射，冻结时同步修订。
+- **登记状态说明**：`PAPER_NOT_FOUND`、`PAPER_NOT_DRAFT`、`PAPER_NOT_PUBLISHED` 已在 `spec/contract-v0.1.md` §5 登记，「产生模块」为 qbank（经 exam 返回）；`architecture.md §5.1` 状态同步为「已登记」。错误码最终以 §5.1 为准。
+- `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` 及本次登记的 `PAPER_NOT_*` 均由 qbank 在受控命令内产生、exam 映射为 HTTP。
 
 ## 6. 调用方与关闭顺序
 
@@ -167,9 +168,10 @@ qbank 内单事务完成：
 ## 7. 同步修订（已在本 PR 完成）
 
 1. ✅ `spec/module-01-qbank.md` FR-5 已改为「qbank 实现受控命令，exam 调用」。
-2. ✅ `docs/architecture.md §5.1` 已新增 `PAPER_NOT_PUBLISHED`；§6.5.1 约束 2 已补 `FORBIDDEN` 与「qbank 产生、exam 映射」。
-3. ⏳ `contract` 错误码登记：`PAPER_NOT_DRAFT`、`PAPER_NOT_PUBLISHED` 等仍为「待契约升版」，下次契约升版登记；`PAPER_NOT_PUBLISHED` 仅用于 `markClosed` 的非 PUBLISHED/CLOSED 状态。
+2. ✅ `docs/architecture.md §5.1` 已新增并登记 `PAPER_NOT_PUBLISHED`；§6.5.1 约束 2 已补 `FORBIDDEN` 与「qbank 产生、exam 映射」。
+3. ✅ `spec/contract-v0.1.md` §5 已登记 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED`（产生模块 qbank（经 exam 返回））；`PAPER_NOT_PUBLISHED` 仅用于 `markClosed` 的非 PUBLISHED/CLOSED 状态。
 4. ✅ `spec/contract-v0.1.md` §5 已同步 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` 的产生模块为 qbank（经 exam 返回）。
+5. ✅ 本文件已从 `docs/qbank-interface-freeze.md` 移入 `spec/qbank-api-v1.md`，按契约文件走评审。
 
 ## 8. 确认记录
 
@@ -179,4 +181,6 @@ qbank 内单事务完成：
 - [x] DTO 空值语义按 §3
 - [x] 错误码以 `architecture §5.1` 为准，签名冻结
 
-**已确认**：李昕彤 ✅　周裔 ✅　孙宇萱 ✅　钱斓轩 ✅　日期 2026-12-05
+**已确认**：李昕彤 ✅　周裔 ✅　孙宇萱 ✅　日期 2026-12-05
+
+**待确认**：钱斓轩（exam）——待本 PR 本人 review 后确认，不预填。

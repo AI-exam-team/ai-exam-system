@@ -139,9 +139,9 @@ qbank  ◄──── exam  ◄──── grading
 | 错误码 | HTTP | 场景 | 产生模块 | 状态 |
 | --- | --- | --- | --- | --- |
 | `VALIDATION_ERROR` | 400 | 通用参数校验失败（缺字段、类型错误、非法枚举） | integration / 各模块 | 待契约升版 |
-| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank / exam | 待契约升版 |
-| `PAPER_NOT_DRAFT` | 409 | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） | 待契约升版 |
-| `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） | 待契约升版（2026-12-05 接口冻结新增） |
+| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank（经 exam 返回） | 已登记（contract v0.1） |
+| `PAPER_NOT_DRAFT` | 409 | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） | 已登记（contract v0.1） |
+| `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） | 已登记（contract v0.1，2026-12-05 接口冻结新增） |
 | `QUESTION_NOT_ACTIVE` | 409 | 组卷引用非 `ACTIVE` 题目 | qbank | 待契约升版 |
 | `QUESTION_ALREADY_USED` | 409 | 题目被任一 `PUBLISHED` 试卷引用，禁止修改 | qbank | 待契约升版 |
 | `ANSWER_NOT_SUBMITTED` | 409 | 对 `DRAFT` 答卷触发 AI 初评或人工复核 | grading | v0.3（已冻结） |
@@ -364,7 +364,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- |
 | 401 | `UNAUTHORIZED` | 未携带 JWT 或 JWT 失效 | contract 第 5 节 |
 | 403 | `FORBIDDEN` | 角色不是教师；或试卷 `createdBy` ≠ 当前 JWT `subject` | contract 第 5、6 节 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | 试卷不存在 | 原表 404；契约 v0.2 登记 |
+| 404 | `PAPER_NOT_FOUND` | 试卷不存在 | 原表 404；contract v0.1 §5 登记 |
 
 **权限**：仅教师；仅本人创建的试卷。已发布试卷面向学生的可见性由 `exam` 控制，qbank 不实现该逻辑。
 
@@ -423,7 +423,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- |
 | 401 | `UNAUTHORIZED` | 未携带 JWT 或 JWT 失效 | contract 第 5 节 |
 | 403 | `FORBIDDEN` | 角色不是教师；或试卷 `createdBy` ≠ 当前 JWT `subject` | contract 第 5、6 节 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | 试卷不存在 | 5.1 表；契约 v0.2 登记 |
+| 404 | `PAPER_NOT_FOUND` | 试卷不存在 | 5.1 表；contract v0.1 §5 登记 |
 
 **权限**：仅教师本人试卷；不返回他人试卷内容。
 
@@ -474,8 +474,9 @@ qbank  ◄──── exam  ◄──── grading
 
 ---
 
-> **待契约 v0.2 登记的错误码（4 个）**：`VALIDATION_ERROR`（400）、`PAPER_NOT_FOUND`（404）、`QUESTION_NOT_ACTIVE`（409）、`QUESTION_ALREADY_USED`（409）。
+> **待契约 v0.2 登记的错误码（3 个）**：`VALIDATION_ERROR`（400）、`QUESTION_NOT_ACTIVE`（409）、`QUESTION_ALREADY_USED`（409）。
 > 登记前这些码只在本文作为提案，不得在代码中先使用；接口按对应 HTTP 状态返回，`code` 字段暂用提案名并在 PR 中注明。
+> `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED` 已于 `spec/contract-v0.1.md` §5 登记，不在此列。
 
 ### 6.3 在线考试与答卷（exam）
 
@@ -529,8 +530,8 @@ qbank  ◄──── exam  ◄──── grading
 | 400 | `VALIDATION_ERROR`（待登记） | 缺少 `startAt` / `endAt`；时间格式非法或无法解析 | 通用参数校验 |
 | 401 | `UNAUTHORIZED` | 未携带 JWT 或 JWT 失效 | contract 第 5 节 |
 | 403 | `FORBIDDEN` | 角色不是教师；或试卷 `createdBy` ≠ JWT `subject` | contract 第 5、6 节 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | `id` 不存在 | 5.1 表 |
-| 409 | `PAPER_NOT_DRAFT` | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | 5.1（已登记，待契约 v0.2）/ ADR-004 |
+| 404 | `PAPER_NOT_FOUND` | `id` 不存在 | 5.1 表 |
+| 409 | `PAPER_NOT_DRAFT` | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | 5.1 / contract v0.1 §5 / ADR-004 |
 | 409 | `EMPTY_PAPER` | 试卷 `items` 为空 | contract 第 5 节 / AC-8 |
 | 409 | `PAPER_SCORE_MISMATCH` | `totalScore` ≠ 各 `items[].score` 之和 | contract 第 5 节 / AC-8 |
 | 409 | `INVALID_EXAM_WINDOW` | `startAt ≥ endAt`，或 `endAt` 不晚于当前服务端时间 | contract 第 5 节 / AC-8 / FR-1 |
@@ -603,7 +604,7 @@ qbank  ◄──── exam  ◄──── grading
 | 403 | `FORBIDDEN` | 角色不是学生 | contract 第 6 节 |
 | 403 | `EXAM_NOT_STARTED` | 当前服务端时间早于 `startAt` | contract 第 5 节 / AC-7 |
 | 403 | `EXAM_CLOSED` | 当前服务端时间到达或超过 `endAt` | contract 第 5 节 / AC-7 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | `paperId` 不存在，或试卷不是 `PUBLISHED`（不泄露 `DRAFT` 试卷是否存在） | 5.1 表 / contract 第 6 节 |
+| 404 | `PAPER_NOT_FOUND` | `paperId` 不存在，或试卷不是 `PUBLISHED`（不泄露 `DRAFT` 试卷是否存在） | 5.1 表 / contract 第 6 节 |
 
 **权限**：仅学生；只返回 `PUBLISHED` 试卷；评分点与参考答案永不下发（contract 第 6 节）。
 
@@ -643,7 +644,7 @@ qbank  ◄──── exam  ◄──── grading
 | 403 | `FORBIDDEN` | 角色不是学生 | contract 第 6 节 |
 | 403 | `EXAM_NOT_STARTED` | 当前服务端时间早于 `startAt` | contract 第 5 节 / AC-7 |
 | 403 | `EXAM_CLOSED` | 当前服务端时间到达或超过 `endAt`；即使兜底已把答卷置为 `SUBMITTED`，进入接口仍返回 403，状态由 6.3.2 的 `answerSheetStatus` 展示 | contract 第 5 节 / AC-7 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | 试卷不存在或不是 `PUBLISHED` | 5.1 表 |
+| 404 | `PAPER_NOT_FOUND` | 试卷不存在或不是 `PUBLISHED` | 5.1 表 |
 
 **权限**：仅学生本人；`(paperId, studentId)` 由数据库唯一约束保证最多一份答卷（R4）。并发首次进入时，唯一约束冲突的一方重新读取并返回已有答卷，不产生第二份。已交卷学生在窗口内重复进入返回 200；窗口外不再通过本接口进入，状态由 6.3.2 的 `answerSheetStatus` 展示。
 
@@ -773,7 +774,7 @@ qbank  ◄──── exam  ◄──── grading
 | 400 | `VALIDATION_ERROR`（待登记） | `status` 不在允许范围 | 参数校验 |
 | 401 | `UNAUTHORIZED` | 未携带 JWT 或 JWT 失效 | contract 第 5 节 |
 | 403 | `FORBIDDEN` | 角色不是教师；或试卷 `createdBy` ≠ JWT `subject`；学生访问 | contract 第 5、6 节 |
-| 404 | `PAPER_NOT_FOUND`（待登记） | 试卷不存在 | 5.1 表 |
+| 404 | `PAPER_NOT_FOUND` | 试卷不存在 | 5.1 表 |
 
 **权限**：仅试卷创建教师；学生不可访问。
 
@@ -862,7 +863,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- |
 | Q-1 | `Paper` 发布/关闭写路径 | 已由 ADR-004 裁决（已接受，2026-11-23）：qbank `markPublished` / `markClosed`，exam 调用 | 已接受 |
 | Q-2 | grading 读取 `Paper.CLOSED` 与已提交答卷数的 DTO | `ExamProgressForGrading` 字段见 §6.5（已冻结，2026-12-03） | exam + grading + 集成 |
-| Q-3 | `PAPER_NOT_DRAFT` 错误码 | 5.1 已登记，待契约 v0.2 | 契约升版时转正式 |
+| Q-3 | `PAPER_NOT_DRAFT` 错误码 | 5.1 已登记，`contract v0.1` §5 已登记 | 已关闭（2026-12-06） |
 | Q-4 | 答案 `content` 长度上限 | 保存/交卷校验与 DB 字段 | SP-04 结论回填；暂定 20,000 字符 |
 | Q-5 | 自动交卷扫描间隔与漂移 | `endAt + 60s` 完成率 | 已由 SP-03 回填：30s / 单批 200，10/10 在 10.1s 内 |
 | Q-6 | 自动交卷扫描读取 `papers` 的路径 | 已由 ADR-004 改为 `findDuePapers(now)` | 不得同库 JOIN |
