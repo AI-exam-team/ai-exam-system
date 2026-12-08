@@ -1,9 +1,10 @@
 package com.aiexam.modules.qbank.it;
 
 import com.aiexam.auth.JwtAuthenticationFilter;
-import com.aiexam.auth.JwtService; // 👈 新增引入
+import com.aiexam.auth.JwtService;
 import com.aiexam.auth.Role;
 import com.aiexam.auth.User;
+import com.aiexam.auth.UserRepository; // 👈 新增引入
 import com.aiexam.common.exception.GlobalExceptionHandler;
 import com.aiexam.modules.qbank.controller.QbankController;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
@@ -16,7 +17,7 @@ import com.aiexam.modules.qbank.service.QbankService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc; // 👈 新增引入
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -34,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(QbankController.class)
 @Import(GlobalExceptionHandler.class)
-@AutoConfigureMockMvc(addFilters = false) // 👈 关键 1：禁用过滤器，彻底绕过 JwtAuthenticationFilter
+@AutoConfigureMockMvc(addFilters = false)
 public class QbankControllerIT {
 
     @Autowired
@@ -45,9 +46,11 @@ public class QbankControllerIT {
     @MockBean
     private QbankService qbankService;
 
-    // 👈 关键 2：把缺失的 JwtService Mock 掉，防止还有残余配置去找它
     @MockBean
-    private JwtService jwtService; 
+    private JwtService jwtService; // 👈 继续保留
+
+    @MockBean
+    private UserRepository userRepository; // 👈 关键：补上缺失的 Repository
 
     private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
     private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
