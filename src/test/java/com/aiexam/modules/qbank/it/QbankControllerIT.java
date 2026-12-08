@@ -4,7 +4,7 @@ import com.aiexam.auth.JwtAuthenticationFilter;
 import com.aiexam.auth.JwtService;
 import com.aiexam.auth.Role;
 import com.aiexam.auth.User;
-import com.aiexam.auth.UserRepository; // 👈 新增引入
+import com.aiexam.auth.UserRepository;
 import com.aiexam.common.exception.GlobalExceptionHandler;
 import com.aiexam.modules.qbank.controller.QbankController;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
@@ -21,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles; // 👈 新增引入
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -36,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(QbankController.class)
 @Import(GlobalExceptionHandler.class)
 @AutoConfigureMockMvc(addFilters = false)
+@ActiveProfiles("dev") // 👈 关键：强制激活 dev 环境，加载 QbankController
 public class QbankControllerIT {
 
     @Autowired
@@ -45,12 +47,10 @@ public class QbankControllerIT {
 
     @MockBean
     private QbankService qbankService;
-
     @MockBean
-    private JwtService jwtService; // 👈 继续保留
-
+    private JwtService jwtService; 
     @MockBean
-    private UserRepository userRepository; // 👈 关键：补上缺失的 Repository
+    private UserRepository userRepository; 
 
     private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
     private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
