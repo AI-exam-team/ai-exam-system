@@ -1,0 +1,40 @@
+# 第 11 周 P0 演示环境：MySQL 8（首次启动自动执行 schema 与 seed-full）
+#
+# 用法：
+#   export MYSQL_ROOT_PASSWORD='<本地口令>'   # 不得提交真实口令
+#   docker compose up -d
+#   docker compose down -v                    # 重置演示数据
+#
+# 应用连接：
+#   DB_URL='jdbc:mysql://127.0.0.1:3307/exam_system?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8'
+#   DB_USERNAME=root DB_PASSWORD="$MYSQL_ROOT_PASSWORD"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ai-exam-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: exam_system
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      # 默认 3307，避免与本机已有 MySQL 3306 冲突。
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 仅在数据卷为空（首次启动）时执行；顺序按文件名。
+      - ./docs/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./docs/database/seed-full.sql:/docker-entrypoint-initdb.d/02-seed-full.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+    name: ai-exam-mysql-data
