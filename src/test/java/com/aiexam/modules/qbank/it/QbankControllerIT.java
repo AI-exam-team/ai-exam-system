@@ -15,6 +15,7 @@ import com.aiexam.modules.qbank.service.QbankService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc; // 👈 新增引入
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -31,7 +32,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(QbankController.class)
-@Import(GlobalExceptionHandler.class) // 必须引入这个，否则无法识别 409 异常
+@Import(GlobalExceptionHandler.class)
+@AutoConfigureMockMvc(addFilters = false) // 👈 关键：禁用过滤器，解决 JwtService 找不到的问题
 public class QbankControllerIT {
 
     @Autowired
@@ -42,7 +44,6 @@ public class QbankControllerIT {
     @MockBean
     private QbankService qbankService;
 
-    // 这里已经补齐了 4 个参数，增加了 "pwd"
     private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
     private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
 
@@ -62,7 +63,7 @@ public class QbankControllerIT {
                         .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isCreated()); // 201
+                .andExpect(status().isCreated());
     }
 
     @Test
@@ -74,7 +75,7 @@ public class QbankControllerIT {
                         .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, studentUser)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden()); // 403
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -89,7 +90,7 @@ public class QbankControllerIT {
                         .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isConflict()); // 409
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -104,7 +105,7 @@ public class QbankControllerIT {
                         .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isConflict()); // 409
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -120,6 +121,6 @@ public class QbankControllerIT {
 
         mockMvc.perform(put("/api/v1/questions/q-001/activate")
                         .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser))
-                .andExpect(status().isOk()); // 200
+                .andExpect(status().isOk());
     }
 }
