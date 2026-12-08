@@ -1,6 +1,7 @@
 package com.aiexam.modules.qbank.it;
 
 import com.aiexam.auth.JwtAuthenticationFilter;
+import com.aiexam.auth.JwtService; // 👈 新增引入
 import com.aiexam.auth.Role;
 import com.aiexam.auth.User;
 import com.aiexam.common.exception.GlobalExceptionHandler;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(QbankController.class)
 @Import(GlobalExceptionHandler.class)
-@AutoConfigureMockMvc(addFilters = false) // 👈 关键：禁用过滤器，解决 JwtService 找不到的问题
+@AutoConfigureMockMvc(addFilters = false) // 👈 关键 1：禁用过滤器，彻底绕过 JwtAuthenticationFilter
 public class QbankControllerIT {
 
     @Autowired
@@ -43,6 +44,10 @@ public class QbankControllerIT {
 
     @MockBean
     private QbankService qbankService;
+
+    // 👈 关键 2：把缺失的 JwtService Mock 掉，防止还有残余配置去找它
+    @MockBean
+    private JwtService jwtService; 
 
     private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
     private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
