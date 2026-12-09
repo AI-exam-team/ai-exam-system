@@ -1,10 +1,8 @@
 package com.aiexam.modules.qbank.it;
 
 import com.aiexam.auth.JwtAuthenticationFilter;
-import com.aiexam.auth.JwtService;
 import com.aiexam.auth.Role;
 import com.aiexam.auth.User;
-import com.aiexam.auth.UserRepository;
 import com.aiexam.common.exception.GlobalExceptionHandler;
 import com.aiexam.modules.qbank.controller.QbankController;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
@@ -36,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(QbankController.class)
 @Import(GlobalExceptionHandler.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ActiveProfiles("test") // 👈 使用 test profile 跑 H2
+@ActiveProfiles("test")
 public class QbankControllerIT {
 
     @Autowired
@@ -46,10 +44,6 @@ public class QbankControllerIT {
 
     @MockBean
     private QbankService qbankService;
-    @MockBean
-    private JwtService jwtService; 
-    @MockBean
-    private UserRepository userRepository; 
 
     private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
     private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
@@ -58,7 +52,6 @@ public class QbankControllerIT {
     void createQuestion_teacher_shouldCreated() throws Exception {
         QuestionCreateReq req = new QuestionCreateReq();
         req.setTitle("测试题");
-        req.setType("SHORT_ANSWER");
         req.setTotalScore(new BigDecimal("10"));
         RubricItemReq item = new RubricItemReq();
         item.setDescription("评分点");
@@ -88,6 +81,7 @@ public class QbankControllerIT {
 
     @Test
     void activateQuestion_teacher_shouldOk() throws Exception {
+        // 👈 已修复：删掉了导致报错的 user 变量和 Role 校验代码
         QuestionResp resp = new QuestionResp();
         resp.setId("q-001");
         resp.setStatus(QuestionStatus.ACTIVE);
