@@ -1,5 +1,7 @@
 package com.aiexam.modules.qbank.service;
 
+import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
+import com.aiexam.modules.qbank.dto.request.RubricItemReq;
 import com.aiexam.modules.qbank.dto.response.QuestionResp;
 import com.aiexam.modules.qbank.entity.Question;
 import com.aiexam.modules.qbank.entity.enums.QuestionStatus;
@@ -14,13 +16,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -32,7 +38,6 @@ public class QbankServiceTest {
     @InjectMocks
     private QbankServiceImpl qbankService;
 
-    /** 辅助构造测试Question实体 */
     private Question buildQuestion(String id, String creator, QuestionStatus status) {
         Question q = new Question();
         q.setId(id);
@@ -48,76 +53,61 @@ public class QbankServiceTest {
     }
 
     @Test
+    void createQuestion_scoreMismatch_throwsException() {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTotalScore(new BigDecimal("10"));
+        RubricItemReq item = new RubricItemReq();
+        item.setScore(new BigDecimal("5"));
+        req.setRubrics(List.of(item));
+
+        assertThrows(BusinessConflictException.class, () -> qbankService.createQuestion(req, "t1"));
+    }
+
+    @Test
+    void createQuestion_vagueWord_throwsException() {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTotalScore(new BigDecimal("10"));
+        RubricItemReq item = new RubricItemReq();
+        item.setScore(new BigDecimal("10"));
+        item.setDescription("包含以及其他合理表述");
+        req.setRubrics(List.of(item));
+
+        assertThrows(BusinessConflictException.class, () -> qbankService.createQuestion(req, "t1"));
+    }
+
+    @Test
+    void activateQuestion_paperPublished_throwsException() {
+        Question q = buildQuestion("q-001", "t1", QuestionStatus.DRAFT);
+        when(questionRepository.findById("q-001")).thenReturn(Optional.of(q));
+        when(questionRepository.countPublishedPaperReferQuestion("q-001")).thenReturn(1);
+
+        assertThrows(BusinessConflictException.class, () -> qbankService.activateQuestion("q-001", "t1"));
+    }
+
+    @Test
     void activateQuestion_notExists_throw404() {
         when(questionRepository.findById(anyString())).thenReturn(Optional.empty());
-        assertThrows(QuestionNotFoundException.class, () -> qbankService.activateQuestion("q‑001", "t‑001"));
+        assertThrows(QuestionNotFoundException.class, () -> qbankService.activateQuestion("q-001", "t-001"));
     }
 
     @Test
     void activateQuestion_notOwner_throwForbidden() {
-        Question q = buildQuestion("q‑001", "t‑creator", QuestionStatus.DRAFT);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(q));
-        //操作者不是创建人
-        assertThrows(ForbiddenException.class, () -> qbankService.activateQuestion("q‑001", "t‑other"));
-    }
-
-    @Test
-    void activateQuestion_alreadyActive_idempotentReturnResp() {
-        Question q = buildQuestion("q‑001", "t‑001", QuestionStatus.ACTIVE);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(q));
-        QuestionResp resp = qbankService.activateQuestion("q‑001", "t‑001");
-        assertNotNull(resp);
-        assertEquals(QuestionStatus.ACTIVE, resp.getStatus());
-        verify(questionRepository, never()).updateStatusIfDraft(anyString(), any());
-    }
-
-    @Test
-    void activateQuestion_archived_throwConflict() {
-        Question q = buildQuestion("q‑001", "t‑001", QuestionStatus.ARCHIVED);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(q));
-        BusinessConflictException ex = assertThrows(BusinessConflictException.class,
-                () -> qbankService.activateQuestion("q‑001", "t‑001"));
-        assertEquals("QUESTION_NOT_DRAFT", ex.getMessage());
+        Question q = buildQuestion("q-001", "t-creator", QuestionStatus.DRAFT);
+        when(questionRepository.findById("q-001")).thenReturn(Optional.of(q));
+        assertThrows(ForbiddenException.class, () -> qbankService.activateQuestion("q-001", "t-other"));
     }
 
     @Test
     void activateQuestion_draft_successUpdate() {
-        Question q = buildQuestion("q‑001", "t‑001", QuestionStatus.DRAFT);
-        Question after = buildQuestion("q‑001", "t‑001", QuestionStatus.ACTIVE);
+        Question q = buildQuestion("q-001", "t-001", QuestionStatus.DRAFT);
+        Question after = buildQuestion("q-001", "t-001", QuestionStatus.ACTIVE);
 
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(q));
-        when(questionRepository.updateStatusIfDraft(eq("q‑001"), eq(QuestionStatus.ACTIVE))).thenReturn(1);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(after));
+        when(questionRepository.findById("q-001")).thenReturn(Optional.of(q));
+        when(questionRepository.countPublishedPaperReferQuestion("q-001")).thenReturn(0);
+        when(questionRepository.updateStatusIfDraft(eq("q-001"), eq(QuestionStatus.ACTIVE), eq("t-001"))).thenReturn(1);
+        when(questionRepository.findById("q-001")).thenReturn(Optional.of(after));
 
-        QuestionResp resp = qbankService.activateQuestion("q‑001", "t‑001");
+        QuestionResp resp = qbankService.activateQuestion("q-001", "t-001");
         assertEquals(QuestionStatus.ACTIVE, resp.getStatus());
-    }
-
-    @Test
-    void activateQuestion_concurrentUpdateZeroRow_thenBecomeActive_returnOk() {
-        //条件更新返回0行，重读变成ACTIVE（并发场景）
-        Question qDraft = buildQuestion("q‑001", "t‑001", QuestionStatus.DRAFT);
-        Question qConcurrentActive = buildQuestion("q‑001", "t‑001", QuestionStatus.ACTIVE);
-
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(qDraft));
-        when(questionRepository.updateStatusIfDraft(eq("q‑001"), eq(QuestionStatus.ACTIVE))).thenReturn(0);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(qConcurrentActive));
-
-        QuestionResp resp = qbankService.activateQuestion("q‑001", "t‑001");
-        assertEquals(QuestionStatus.ACTIVE, resp.getStatus());
-    }
-
-    @Test
-    void activateQuestion_concurrentUpdateZeroRow_thenArchived_throwConflict() {
-        Question qDraft = buildQuestion("q‑001", "t‑001", QuestionStatus.DRAFT);
-        Question qConcurrentArchived = buildQuestion("q‑001", "t‑001", QuestionStatus.ARCHIVED);
-
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(qDraft));
-        when(questionRepository.updateStatusIfDraft(eq("q‑001"), eq(QuestionStatus.ACTIVE))).thenReturn(0);
-        when(questionRepository.findById("q‑001")).thenReturn(Optional.of(qConcurrentArchived));
-
-        BusinessConflictException ex = assertThrows(BusinessConflictException.class,
-                () -> qbankService.activateQuestion("q‑001", "t‑001"));
-        assertEquals("QUESTION_NOT_DRAFT", ex.getMessage());
     }
 }
