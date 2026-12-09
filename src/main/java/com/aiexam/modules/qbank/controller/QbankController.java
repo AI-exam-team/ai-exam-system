@@ -1,60 +1,129 @@
-package com.aiexam.modules.qbank.controller;
+package com.aiexam.modules.qbank.it;
 
 import com.aiexam.auth.JwtAuthenticationFilter;
 import com.aiexam.auth.Role;
 import com.aiexam.auth.User;
+import com.aiexam.common.exception.GlobalExceptionHandler;
+import com.aiexam.modules.qbank.controller.QbankController;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
-import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
+import com.aiexam.modules.qbank.dto.request.RubricItemReq;
 import com.aiexam.modules.qbank.dto.response.QuestionResp;
-import com.aiexam.modules.qbank.exception.ForbiddenException;
+import com.aiexam.modules.qbank.entity.enums.QuestionStatus;
+import com.aiexam.modules.qbank.entity.enums.QuestionType;
+import com.aiexam.modules.qbank.exception.BusinessConflictException;
 import com.aiexam.modules.qbank.service.QbankService;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.context.annotation.Profile;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc; // 👈 新增引入
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.MockMvc;
 
-@RestController
-@RequestMapping("/api/v1/questions")
-@Profile({"dev", "demo"})
-public class QbankController {
-    private final QbankService qbankService;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 
-    public QbankController(QbankService qbankService) {
-        this.qbankService = qbankService;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(QbankController.class)
+@Import(GlobalExceptionHandler.class)
+@AutoConfigureMockMvc(addFilters = false) // 👈 关键：禁用过滤器，解决 JwtService 找不到的问题
+public class QbankControllerIT {
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockBean
+    private QbankService qbankService;
+
+    private final User teacherUser = new User("t1", "teacherName", "pwd", Role.TEACHER);
+    private final User studentUser = new User("s1", "stuName", "pwd", Role.STUDENT);
+
+    @Test
+    void createQuestion_teacher_shouldCreated() throws Exception {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTitle("测试题");
+        req.setTotalScore(new BigDecimal("10"));
+        RubricItemReq item = new RubricItemReq();
+        item.setDescription("评分点");
+        item.setScore(new BigDecimal("10"));
+        req.setRubrics(List.of(item));
+
+        when(qbankService.createQuestion(any(), any())).thenReturn("q-001");
+
+        mockMvc.perform(post("/api/v1/questions")
+                        .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated());
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public String createQuestion(
-            @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
-            @Valid @RequestBody QuestionCreateReq req) {
-        if (!Role.TEACHER.equals(user.role())) {
-            throw new ForbiddenException("仅教师可创建题目");
-        }
-        // 修改点：user.userId() 改为 user.id()
-        return qbankService.createQuestion(req, user.id());
+    @Test
+    void createQuestion_student_should403() throws Exception {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTitle("测试题");
+
+        mockMvc.perform(post("/api/v1/questions")
+                        .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, studentUser)
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isForbidden());
     }
 
-    @PutMapping("/{id}")
-    public void updateQuestion(
-            @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
-            @PathVariable String id,
-            @Valid @RequestBody QuestionUpdateReq req) {
-        if (!Role.TEACHER.equals(user.role())) {
-            throw new ForbiddenException("仅教师可修改题目");
-        }
-        // 修改点：user.userId() 改为 user.id()
-        qbankService.updateQuestion(id, req, user.id());
+    @Test
+    void createQuestion_vagueDescription_should409() throws Exception {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTitle("测试题");
+
+        when(qbankService.createQuestion(any(), any()))
+                .thenThrow(new BusinessConflictException("RUBRIC_DESCRIPTION_VAGUE"));
+
+        mockMvc.perform(post("/api/v1/questions")
+                        .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict());
     }
 
-    @PutMapping("/{id}/activate")
-    public QuestionResp activateQuestion(
-            @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
-            @PathVariable String id) {
+    @Test
+    void createQuestion_scoreMismatch_should409() throws Exception {
+        QuestionCreateReq req = new QuestionCreateReq();
+        req.setTitle("测试题");
+
+        when(qbankService.createQuestion(any(), any()))
+                .thenThrow(new BusinessConflictException("RUBRIC_SCORE_MISMATCH"));
+
+        mockMvc.perform(post("/api/v1/questions")
+                        .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser)
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void activateQuestion_teacher_shouldOk() throws Exception {
         if (!Role.TEACHER.equals(user.role())) {
-            throw new ForbiddenException("仅教师角色可执行激活");
+            throw new ForbiddenException("FORBIDDEN");
         }
-        // 修改点：user.userId() 改为 user.id()
-        return qbankService.activateQuestion(id, user.id());
+        QuestionResp resp = new QuestionResp();
+        resp.setId("q-001");
+        resp.setStatus(QuestionStatus.ACTIVE);
+        resp.setType(QuestionType.SHORT_ANSWER);
+        resp.setCreatedAt(LocalDateTime.now());
+        resp.setUpdatedAt(LocalDateTime.now());
+
+        when(qbankService.activateQuestion(any(), any())).thenReturn(resp);
+
+        mockMvc.perform(put("/api/v1/questions/q-001/activate")
+                        .requestAttr(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE, teacherUser))
+                .andExpect(status().isOk());
     }
 }
