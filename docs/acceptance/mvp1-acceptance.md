@@ -8,8 +8,8 @@
 - 组别：第 6 组（AI 智能考试系统 MVP1）
 - 验收日期：2026-12-09（周三，待第 7 组最终确认时段）
 - 演示人（被验收方）：周裔（主演示）、王麒博（副手）
-- 验收人（验收方）：第 7 组待填
-- 记录人（验收方）：第 7 组待填
+- 验收人（验收方）：邓逸菲
+- 记录人（验收方）：刘艺彤
 - 被验收方承接人：李昕彤（组长 / 联络人）
 - 验收结论责任人：第 7 组验收人（署名）
 
@@ -27,9 +27,9 @@
 
 | 步骤 | 预期 | 实际 | 证据（截图/日志/响应） | 结论 |
 | --- | --- | --- | --- | --- |
-| 0 环境自检 | 容器 healthy；应用 8080 启动 |  |  |  |
-| 1 教师登录 | 200；返回 JWT 与 `role=TEACHER` |  |  |  |
-| 2 无 token / 越权 | 401 `UNAUTHORIZED`；403 `FORBIDDEN` |  |  |  |
+| 0 环境自检 | 容器 healthy；应用 8080 启动 |  |  | 通过 |
+| 1 教师登录 | 200；返回 JWT 与 `role=TEACHER` |  |  | 通过 |
+| 2 无 token / 越权 | 401 `UNAUTHORIZED`；403 `FORBIDDEN` |  |  | 通过 |
 | 3 建题（正常/模糊词/分值不符） | 201；409 `RUBRIC_DESCRIPTION_VAGUE`；409 `RUBRIC_SCORE_MISMATCH` |  |  |  |
 | 4 组卷 DRAFT | 200；总分=各题汇总；快照字段完整 |  |  |  |
 | 5 发布（正常/空卷/总分不符/窗口非法） | 200；409 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` |  |  |  |
@@ -62,7 +62,7 @@
 | AC-6 重复交卷 | 409 `EXAM_ALREADY_SUBMITTED`；内容不变 |  |  |
 | AC-7 窗口外操作 | 403 `EXAM_NOT_STARTED` / `EXAM_CLOSED` |  |  |
 | AC-8 发布校验 | 409 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` |  |  |
-| AC-9 越权与不存在 | 403 `FORBIDDEN`；404 `ANSWER_SHEET_NOT_FOUND` |  |  |
+| AC-9 越权与不存在 | 403 `FORBIDDEN`；404 `ANSWER_SHEET_NOT_FOUND` |  | 通过 |
 | AC-10 自动保存失败可恢复 | 1s/2s/4s 重试 3 次；显示「未保存」；恢复后清除 |  |  |
 | AC-11 交卷不丢答案 | 交卷事务保存全部答案；失败保持 `DRAFT` |  |  |
 
@@ -91,10 +91,10 @@
 
 | PR | 关联 Issue/spec | 测试证据 | Agent 评审 | 人工裁决 | 整改复查 | 结论 |
 | --- | --- | --- | --- | --- | --- | --- |
-| #75 T2 登录/JWT | #42；module-02 AC-9；contract §5 | `AuthIT` 6 项通过；PR 记录 | 待验收方核查 | 待验收方核查 | 待验收方核查 |  |
-| #80 P0 地基 | #79；ADR-002；contract §2.4/2.5；G-06 | `mvn verify` + MySQL 8 实测 | 待验收方核查 | 待验收方核查 | 待验收方核查 |  |
-| #71 T1 建表 | #39；ADR-001 | 待验收方核查 | 待验收方核查 | 待验收方核查 | 待验收方核查 |  |
-| #74 CI workflow | #67 | 待验收方核查 | 待验收方核查 | 待验收方核查 | 待验收方核查 |  |
+| #75 T2 登录/JWT | #42；module-02 AC-9；contract §5 | `AuthIT` 6 项通过；PR 记录 | 有 | 有 | 通过 |  |
+| #80 P0 地基 | #79；ADR-002；contract §2.4/2.5；G-06 | `mvn verify` + MySQL 8 实测 | 无 | 有 | 待验收方核查 |  |
+| #71 T1 建表 | #39；ADR-001 | 本地截图在 PR 描述 | 记录为「人工+DeepSeek 辅助」，Agent 独立评审有 | 结论责任人孙宇萱 | 通过 | 通过 |
+| #74 CI workflow | #67 | 有 | 有 | 待验收方核查 | 待验收方核查 |  |
 
 ## 6. 验收结论【验收人填写并署名，被验收方不可自填】
 
