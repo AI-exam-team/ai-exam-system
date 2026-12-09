@@ -2,48 +2,104 @@ package com.aiexam.modules.qbank.service.impl;
 
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
 import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
+import com.aiexam.modules.qbank.dto.request.RubricItemReq;
 import com.aiexam.modules.qbank.dto.response.QuestionResp;
 import com.aiexam.modules.qbank.entity.Question;
 import com.aiexam.modules.qbank.entity.enums.QuestionStatus;
+import com.aiexam.modules.qbank.entity.enums.QuestionType;
 import com.aiexam.modules.qbank.exception.BusinessConflictException;
 import com.aiexam.modules.qbank.exception.ForbiddenException;
 import com.aiexam.modules.qbank.exception.QuestionNotFoundException;
 import com.aiexam.modules.qbank.repository.QuestionRepository;
 import com.aiexam.modules.qbank.service.QbankService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
-@Profile({"dev", "demo"})
 public class QbankServiceImpl implements QbankService {
 
     private final QuestionRepository questionRepository;
 
     @Override
     @Transactional
+    public String createQuestion(QuestionCreateReq req, String teacherId) {
+        // 1. 校验分值
+        BigDecimal rubricsSum = req.getRubrics().stream()
+                .map(RubricItemReq::getScore)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (rubricsSum.compareTo(req.getTotalScore()) != 0) {
+            throw new BusinessConflictException("RUBRIC_SCORE_MISMATCH");
+        }
+
+        // 2. 校验模糊词
+        List<String> vagueWords = List.of("以及", "等等", "酌情", "其他合理");
+        for (RubricItemReq item : req.getRubrics()) {
+            for (String word : vagueWords) {
+                if (item.getDescription() != null && item.getDescription().contains(word)) {
+                    throw new BusinessConflictException("RUBRIC_DESCRIPTION_VAGUE");
+                }
+            }
+        }
+
+        // 3. 落库
+        Question q = new Question();
+        q.setId(UUID.randomUUID().toString());
+        q.setType(QuestionType.valueOf(req.getType()));
+        q.setStem(req.getContent()); // 假设 content 映射到 stem
+        q.setReferenceAnswer("参考答案占位"); 
+        q.setTotalScore(req.getTotalScore().intValue());
+        q.setStatus(QuestionStatus.DRAFT);
+        q.setCreatedBy(teacherId);
+        questionRepository.save(q);
+
+        return q.getId();
+    }
+
+    @Override
+    @Transactional
+    public void updateQuestion(String id, QuestionUpdateReq req, String teacherId) {
+        Question q = questionRepository.findById(id)
+                .orElseThrow(() -> new QuestionNotFoundException("QUESTION_NOT_FOUND"));
+        if (!q.getCreatedBy().equals(teacherId)) {
+            throw new ForbiddenException("FORBIDDEN");
+        }
+        q.setStem(req.getContent());
+        q.setTotalScore(req.getTotalScore().intValue());
+        questionRepository.save(q);
+    }
+
+    @Override
+    @Transactional
     public QuestionResp activateQuestion(String id, String teacherId) {
-        // 1. 先查询题目是否存在
         Question question = questionRepository.findById(id)
                 .orElseThrow(() -> new QuestionNotFoundException("QUESTION_NOT_FOUND"));
-        // 2. 校验：仅创建者本人可激活
+
         if (!question.getCreatedBy().equals(teacherId)) {
             throw new ForbiddenException("FORBIDDEN");
         }
-        // 3. 幂等：已经 ACTIVE 直接返回视图
+
+        // 👈 修复：锁题规则拦截
+        int usedCount = questionRepository.countPublishedPaperReferQuestion(id);
+        if (usedCount > 0) {
+            throw new BusinessConflictException("QUESTION_ALREADY_USED");
+        }
+
         if (QuestionStatus.ACTIVE.equals(question.getStatus())) {
             return toResp(question);
         }
-        // 4. ARCHIVED 不可激活
         if (QuestionStatus.ARCHIVED.equals(question.getStatus())) {
             throw new BusinessConflictException("QUESTION_NOT_DRAFT");
         }
-        // 5. 条件更新：只在 DRAFT 时流转为 ACTIVE，防止竞态
-        int affectedRows = questionRepository.updateStatusIfDraft(id, QuestionStatus.ACTIVE);
+
+        // 👈 修复：传入 teacherId 兜底
+        int affectedRows = questionRepository.updateStatusIfDraft(id, QuestionStatus.ACTIVE, teacherId);
         if (affectedRows == 0) {
-            // 更新失败，重读最新状态
             Question fresh = questionRepository.findById(id)
                     .orElseThrow(() -> new QuestionNotFoundException("QUESTION_NOT_FOUND"));
             if (QuestionStatus.ACTIVE.equals(fresh.getStatus())) {
@@ -52,26 +108,10 @@ public class QbankServiceImpl implements QbankService {
                 throw new BusinessConflictException("QUESTION_NOT_DRAFT");
             }
         }
-        // 更新成功，刷新状态返回
         Question saved = questionRepository.findById(id).orElseThrow();
         return toResp(saved);
     }
 
-    // 修复：补全接口完整参数，移除 ... 占位符
-    @Override
-    public String createQuestion(QuestionCreateReq req, String teacherId) {
-        // T3 createQuestion业务后续实现，当前占位返回null
-        return null;
-    }
-
-    @Override
-    public void updateQuestion(String id, QuestionUpdateReq req, String teacherId) {
-        // T3 updateQuestion业务后续实现
-    }
-
-    /**
-     * 实体转契约要求的 QuestionResp
-     */
     private QuestionResp toResp(Question q) {
         QuestionResp resp = new QuestionResp();
         resp.setId(q.getId());
