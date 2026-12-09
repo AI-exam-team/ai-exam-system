@@ -3,23 +3,22 @@ package com.aiexam.modules.qbank.service;
 import com.aiexam.modules.qbank.dto.request.QuestionCreateReq;
 import com.aiexam.modules.qbank.dto.request.QuestionUpdateReq;
 import com.aiexam.modules.qbank.dto.response.QuestionResp;
+import com.aiexam.modules.qbank.dto.request.PaperCreateReq; // 👈 新增
+import com.aiexam.modules.qbank.dto.response.PaperResp;    // 👈 新增
 
 public interface QbankService {
-    /**
-     * 创建题目，返回题目id
-     */
     String createQuestion(QuestionCreateReq req, String teacherId);
 
-    /**
-     * 更新题目
-     */
     void updateQuestion(String id, QuestionUpdateReq req, String teacherId);
 
-    /**
-     * Issue#40 题目激活命令
-     * @param id 题目id
-     * @param teacherId 当前操作教师id，用于校验createdBy
-     * @return 题目视图，契约要求返回id,type,stem,referenceAnswer,totalScore,status,createdAt,updatedAt
-     */
     QuestionResp activateQuestion(String id, String teacherId);
+
+    // 👇 新增 T4 组卷接口
+    /**
+     * 组卷并保存为 DRAFT 状态
+     * @param teacherId 教师ID（取自JWT）
+     * @param req 组卷请求体
+     * @return 试卷视图
+     */
+    PaperResp createDraftPaper(String teacherId, PaperCreateReq req);
 }
