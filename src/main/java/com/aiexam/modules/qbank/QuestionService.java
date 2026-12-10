@@ -38,7 +38,7 @@ public class QuestionService {
 
         // 2. 分值一致性校验 -> 409 RUBRIC_SCORE_MISMATCH（AC-3）
         int rubricSum = request.rubric().stream().mapToInt(CreateQuestionRequest.RubricItemRequest::score).sum();
-        if (rubricSum != request.totalScore()) {
+        if (rubricSum != request.totalScore().intValue()) {
             throw new QuestionValidationException(
                     HttpStatus.CONFLICT, "RUBRIC_SCORE_MISMATCH",
                     "评分点分值之和与题目总分不一致");
@@ -77,6 +77,11 @@ public class QuestionService {
         if (!question.getCreatedBy().equals(teacherId)) {
             throw new QuestionValidationException(
                     HttpStatus.FORBIDDEN, "FORBIDDEN", "无权操作该题目");
+        }
+        if (question.getStatus() != Question.QuestionStatus.DRAFT) {
+            throw new QuestionValidationException(
+                    HttpStatus.CONFLICT, "QUESTION_NOT_ACTIVATABLE",
+                    "仅 DRAFT 状态的题目可激活");
         }
         question.setStatus(Question.QuestionStatus.ACTIVE);
         return questionRepository.save(question);
