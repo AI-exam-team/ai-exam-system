@@ -1,7 +1,7 @@
 # 第 6 组 MVP1 演示脚本（AI 智能考试系统）
 
-> 依据教师第 11 周模板；本文件由被验收方填写。演示形态：纯后端 API（curl + HTTP 状态码 + 响应体）。
-> 状态：截至 2026-12-04，T2 鉴权链路已实测；T3–T7 待实现后补 curl 与实测结果，未实现项不得写成"已通过"。
+> 依据教师第 11 周模板与《第十一周分工方案（轻量演示版）》；本文件由被验收方填写。演示形态：纯后端 API（curl + HTTP 状态码 + 响应体）。
+> 状态：按第 11 周轻量演示方案维护（2026-12-10）。演示底座为已合并的 P0 + T2；T3–T7 按实际进展选讲；grading 不作为本次必达项。未实现 / 未验证项不得写成"已通过"。
 
 ## 1. 演示环境
 
@@ -15,21 +15,32 @@
 | 回滚方式 | ① `docker compose down -v && docker compose up -d` 重置数据；② `git reset --hard demo-tag` 回退代码；③ 重启应用 |
 | 环境变量 | `AUTH_JWT_SECRET`、`APP_BOOTSTRAP_TEACHER_*`、`APP_BOOTSTRAP_STUDENT_*`、`DB_*`；仓库不含明文密钥 |
 
-## 2. 演示步骤
+## 2. 演示分工（第 11 周轻量演示方案）
 
-| 步骤 | 操作 | 预期结果 | 对应 AC | 证据 |
-| --- | --- | --- | --- | --- |
-| 0 | `docker compose ps` 等待 `healthy`；启动应用 | 容器 healthy；应用 8080 启动 | S1 | `docker compose ps` 输出 |
-| 1 | 教师登录 `POST /api/v1/auth/login` | 200；返回 JWT 与 `role=TEACHER` | `module-02 AC-9` | 响应体（token 脱敏） |
-| 2 | 无 token 访问 `GET /api/v1/papers/seed-paper-1`；学生访问教师接口 | 401 `UNAUTHORIZED`；403 `FORBIDDEN` | `module-02 AC-9` | 两次响应 |
-| 3 | 建题：正常 / 评分点含模糊词 / 评分点分值≠总分 | 201；409 `RUBRIC_DESCRIPTION_VAGUE`；409 `RUBRIC_SCORE_MISMATCH` | `module-01 AC-1/2/3` | 三条响应（待 T3 实现） |
-| 4 | 组卷保存 DRAFT（2–5 题） | 200；总分=各题汇总；快照字段完整 | `module-01 AC-4` | 响应 + 数据库查询（待 T4 实现） |
-| 5 | 发布考试：正常 / 空卷 / 总分不符 / 窗口非法 | 200；409 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` | `module-02 AC-1/8` | 四条响应（待 T5 实现） |
-| 6 | 学生首次进入 / 重复进入 / 窗口外进入 / 保存草稿 | 首次建卷 200；重复进入返回同一 `answerSheetId`；窗口外 403 `EXAM_NOT_STARTED` / `EXAM_CLOSED`；草稿保存 200 | `module-02 AC-2/3/7` | 响应 + 数据库查询（待 T6 实现） |
-| 7 | 手动交卷 / 重复交卷 / 交卷后保存草稿 | 200 置 `SUBMITTED`；409 `EXAM_ALREADY_SUBMITTED`；保存草稿 409 | `module-02 AC-4/6` | 三条响应（待 T7 实现） |
-| 8 | 可选：AI 初评 / 复核 / 发布成绩 / 学生查分 | 按 `module-03` AC | `module-03 AC-1~14` | 待定；未实现则记"未验证" |
+| 环节 | 负责人 | 内容 |
+| --- | --- | --- |
+| 总协调 / 环境与资料 | 李昕彤 | 演示顺序、环境自检、资料与回滚说明 |
+| 建题与组卷（T3/T4） | 周裔 | 说明当前进展；仅展示已验证内容 |
+| 发布、进入 / 草稿、交卷（T5–T7） | 钱斓轩 | 说明当前进展；仅展示已验证内容 |
+| grading 与 AI 复盘 | 王麒博 | 说明 grading 当前状态与已有 AI 幻觉记录 |
+| spec 复盘 | 左恩东 | 说明已有 spec 问题与待评估事项 |
+| 测试证据与复现 | 孙宇萱 | 汇总测试证据、环境与关键路径复现条件 |
 
-## 3. 已实测的 T2 鉴权命令（可直接使用）
+## 3. 演示步骤
+
+| 步骤 | 操作 | 预期结果 | 对应 AC | 负责人 | 证据 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | `docker compose ps` 等待 `healthy`；启动应用 | 容器 healthy；应用 8080 启动 | S1 | 李昕彤 | `docker compose ps` 输出 |
+| 1 | 教师登录 `POST /api/v1/auth/login` | 200；返回 JWT 与 `role=TEACHER` | `module-02 AC-9` | 李昕彤 | 响应体（token 脱敏） |
+| 2 | 无 token 访问 `GET /api/v1/papers/seed-paper-1`；学生访问教师接口 | 401 `UNAUTHORIZED`；403 `FORBIDDEN` | `module-02 AC-9` | 李昕彤 | 两次响应 |
+| 3 | 建题：正常 / 评分点含模糊词 / 评分点分值≠总分 | 201；409 `RUBRIC_DESCRIPTION_VAGUE`；409 `RUBRIC_SCORE_MISMATCH` | `module-01 AC-1/2/3` | 周裔 | 三条响应（按 T3 实际进展） |
+| 4 | 组卷保存 DRAFT（2–5 题） | 200；总分=各题汇总；快照字段完整 | `module-01 AC-4` | 周裔 | 响应 + 数据库查询（按 T4 实际进展） |
+| 5 | 发布考试：正常 / 空卷 / 总分不符 / 窗口非法 | 200；409 `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` | `module-02 AC-1/8` | 钱斓轩 | 四条响应（按 T5 实际进展） |
+| 6 | 学生首次进入 / 重复进入 / 窗口外进入 / 保存草稿 | 首次建卷 200；重复进入返回同一 `answerSheetId`；窗口外 403 `EXAM_NOT_STARTED` / `EXAM_CLOSED`；草稿保存 200 | `module-02 AC-2/3/7` | 钱斓轩 | 响应 + 数据库查询（按 T6 实际进展） |
+| 7 | 手动交卷 / 重复交卷 / 交卷后保存草稿 | 200 置 `SUBMITTED`；409 `EXAM_ALREADY_SUBMITTED`；保存草稿 409 | `module-02 AC-4/6` | 钱斓轩 | 三条响应（按 T7 实际进展） |
+| 8 | 可选：AI 初评 / 复核 / 发布成绩 / 学生查分 | 按 `module-03` AC | `module-03 AC-1~14` | 王麒博 | 待定；不作为必达项，未实现则记"未验证" |
+
+## 4. 已实测的 T2 鉴权命令（可直接使用）
 
 ```bash
 BASE=http://127.0.0.1:8080
@@ -47,8 +58,9 @@ curl -s -w '\nHTTP:%{http_code}\n' \
   "$BASE/api/v1/papers/seed-paper-1"
 ```
 
-## 4. 未覆盖说明
+## 5. 未覆盖说明
 
-- T3–T7 的 curl、状态码与响应体在实现完成后补入本表；演示当天只演示已实测通过的步骤。
+- 步骤 1–2（P0 + T2）为本周演示底座，优先保证可复现。
+- T3–T7 的 curl、状态码与响应体按实际进展演示；未验证部分如实标记，不作为本次必达项。
 - `module-02 AC-5`（到点自动交卷）、`AC-10/11`（前端重试、交卷不丢答案）无法用纯后端演示，记"未验证/说明"。
-- `module-03` 未实现时全部记"未验证"，进入补丁清单。
+- `module-03` grading 本周可选、不作必达项；未实现时全部记"未验证"，进入补丁清单的后续候选。
