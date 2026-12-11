@@ -139,7 +139,7 @@ qbank  ◄──── exam  ◄──── grading
 | 错误码 | HTTP | 场景 | 产生模块 | 状态 |
 | --- | --- | --- | --- | --- |
 | `VALIDATION_ERROR` | 400 | 通用参数校验失败（缺字段、类型错误、非法枚举） | integration / 各模块 | 待契约升版 |
-| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank（经 exam 返回） | 已登记（contract v0.1） |
+| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank / exam（DRAFT 可见性映射） | 已登记（contract v0.1） |
 | `PAPER_NOT_DRAFT` | 409 | 试卷当前状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） | 已登记（contract v0.1） |
 | `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） | 已登记（contract v0.1，2026-12-05 接口冻结新增） |
 | `QUESTION_NOT_ACTIVE` | 409 | 组卷引用非 `ACTIVE` 题目 | qbank | 待契约升版 |
@@ -797,7 +797,7 @@ qbank  ◄──── exam  ◄──── grading
 | 答案来源 | 以最后一次成功保存的答案为准；未保存内容不阻塞交卷（FR-6） |
 | 重启补偿 | 进程重启后首轮扫描自动补齐；无需补偿表 |
 | 试卷关闭 | 到达 `endAt` 后，先完成该试卷所有 `DRAFT` 答卷的自动交卷，再调用 qbank `markClosed(paperId)`（受控命令，ADR-004）；零答卷试卷也会被 `findDuePapers` 枚举并关闭；仍有失败则本轮不关闭，下一轮重试 |
-| 失败处理 | 单份失败记录日志并在下一轮重试；不因一份失败阻塞其他答卷；连续失败升级人工 |
+| 失败处理 | 单份答卷失败记录日志并在下一轮重试；单张试卷调用 `markClosed` 抛 `PAPER_NOT_PUBLISHED` 时按试卷 try/catch，记录日志并继续下一张试卷；连续失败升级人工 |
 | 参数（已回填） | 扫描间隔 30s、单批上限 200 份；SP-03 实测 10/10 在 10.1s 内完成、0 重复；零答卷关闭已用最小表验证，第 10 周在正式表复跑 |
 
 > 扫描入口改为 qbank `findDuePapers(now)`，不再只从 `answer_sheets` 出发；这样零答卷试卷也会被关闭。跨模块不直接读 `papers` 表（ADR-004）。
@@ -865,7 +865,7 @@ qbank  ◄──── exam  ◄──── grading
 | --- | --- | --- | --- |
 | Q-1 | `Paper` 发布/关闭写路径 | 已由 ADR-004 裁决（已接受，2026-11-23）：qbank `markPublished` / `markClosed`，exam 调用 | 已接受 |
 | Q-2 | grading 读取 `Paper.CLOSED` 与已提交答卷数的 DTO | `ExamProgressForGrading` 字段见 §6.5（已冻结，2026-12-03） | exam + grading + 集成 |
-| Q-3 | `PAPER_NOT_DRAFT` 错误码 | 5.1 已登记，`contract v0.1` §5 已登记 | 已关闭（2026-12-06） |
+| Q-3 | `PAPER_NOT_DRAFT` 错误码 | 5.1 已登记，`contract v0.1` §5 已登记 | 已登记，待 contract v0.1 冻结 |
 | Q-4 | 答案 `content` 长度上限 | 保存/交卷校验与 DB 字段 | SP-04 结论回填；暂定 20,000 字符 |
 | Q-5 | 自动交卷扫描间隔与漂移 | `endAt + 60s` 完成率 | 已由 SP-03 回填：30s / 单批 200，10/10 在 10.1s 内 |
 | Q-6 | 自动交卷扫描读取 `papers` 的路径 | 已由 ADR-004 改为 `findDuePapers(now)` | 不得同库 JOIN |
@@ -967,7 +967,7 @@ qbank  ◄──── exam  ◄──── grading
 约束：
 
 1. `markPublished` / `markClosed` 是 exam 写 Paper 的**唯一入口**；`findDuePapers` 是只读查询。exam 不得直接 SQL / Mapper 操作 `papers`。
-2. `markPublished` / `markClosed` 的校验失败由 qbank 返回领域错误，exam 映射为 6.3.1 的 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED` / `FORBIDDEN` / `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW`；错误码的「产生模块」为 qbank，exam 只做 HTTP 映射。
+2. `markPublished` 的校验失败由 qbank 返回领域错误，exam 映射为 6.3.1 的 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `FORBIDDEN` / `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW`；错误码定义见 §5.1 与 `spec/contract-v0.1.md` §5。`markClosed` 的 `PAPER_NOT_PUBLISHED` 不对外暴露，由 6.3.8 自动交卷扫描按试卷 try/catch 处理。
 3. 自动交卷以 `findDuePapers` 为起点，先交卷再 `markClosed`；零答卷试卷也必须关闭。
 4. 端口是进程内调用，不新增 REST 端点；不在学生端暴露 `createdBy`。
 

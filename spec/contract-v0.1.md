@@ -221,7 +221,7 @@ NOT_READY ──整场所有答卷所有题已复核──► READY ──教师
 | `EMPTY_PAPER` | 409 | 试卷无题目即发布 | qbank（经 exam 返回） |
 | `PAPER_SCORE_MISMATCH` | 409 | 试卷总分与各题分值之和不一致 | qbank（经 exam 返回） |
 | `INVALID_EXAM_WINDOW` | 409 | 开始时间不早于截止时间 | qbank（经 exam 返回） |
-| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank（经 exam 返回） |
+| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank / exam（DRAFT 可见性映射） |
 | `PAPER_NOT_DRAFT` | 409 | 发布时试卷状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） |
 | `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） |
 | `EXAM_NOT_STARTED` | 403 | 未到开始时间作答 | exam |
