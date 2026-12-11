@@ -16,6 +16,7 @@
 | `spec-vX.Y.md` | 全局规格骨架/总览（当前 `spec-v0.1.md`） |
 | `<module>-spec-vX.Y.md` | 模块规格，`<module>` ∈ `qbank` / `exam` / `grading` |
 | `contract-vX.Y.md` | 跨模块实体、错误码与状态契约 |
+| `qbank-api-v1.md` | qbank 内部接口（T5–T7 依赖；v1.2 评审中，待 exam owner 确认后冻结） |
 | `openapi.yaml` | HTTP API 契约；当前 v0.3 草案覆盖 grading endpoints，qbank / exam 待各组评审冻结后补齐 |
 
 约定：

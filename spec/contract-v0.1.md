@@ -218,9 +218,12 @@ NOT_READY ──整场所有答卷所有题已复核──► READY ──教师
 | `QUESTION_NOT_FOUND` | 404 | 题目不存在 | qbank |
 | `RUBRIC_SCORE_MISMATCH` | 409 | 评分点分值之和不等于题目分值 | qbank |
 | `RUBRIC_DESCRIPTION_VAGUE` | 409 | 评分点描述含「以及/等等/酌情/其他合理」等不可判定表述 | qbank |
-| `EMPTY_PAPER` | 409 | 试卷无题目即发布 | exam |
-| `PAPER_SCORE_MISMATCH` | 409 | 试卷总分与各题分值之和不一致 | exam |
-| `INVALID_EXAM_WINDOW` | 409 | 开始时间不早于截止时间 | exam |
+| `EMPTY_PAPER` | 409 | 试卷无题目即发布 | qbank（经 exam 返回） |
+| `PAPER_SCORE_MISMATCH` | 409 | 试卷总分与各题分值之和不一致 | qbank（经 exam 返回） |
+| `INVALID_EXAM_WINDOW` | 409 | 开始时间不早于截止时间 | qbank（经 exam 返回） |
+| `PAPER_NOT_FOUND` | 404 | 试卷不存在 | qbank / exam（DRAFT 可见性映射） |
+| `PAPER_NOT_DRAFT` | 409 | 发布时试卷状态不是 `DRAFT`（重复发布或已关闭） | qbank（经 exam 返回） |
+| `PAPER_NOT_PUBLISHED` | 409 | `markClosed` 时试卷既非 `PUBLISHED` 也非 `CLOSED` | qbank（经 exam 返回） |
 | `EXAM_NOT_STARTED` | 403 | 未到开始时间作答 | exam |
 | `EXAM_CLOSED` | 403 | 已过截止时间仍尝试作答 | exam |
 | `ANSWER_SHEET_NOT_FOUND` | 404 | 答卷不存在 | exam |
@@ -232,6 +235,8 @@ NOT_READY ──整场所有答卷所有题已复核──► READY ──教师
 | `SCORE_NOT_PUBLISHED` | 403 | 成绩未发布，学生查询 | grading |
 
 约定：所有错误响应体必须包含 `code`（上表错误码）与 `message`（人类可读），不得出现空响应体；禁止用 200 表示失败。
+
+> ADR-004（2026-11-23 已接受）后，`EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` 以及 `PAPER_NOT_FOUND` / `PAPER_NOT_DRAFT` / `PAPER_NOT_PUBLISHED` 均由 qbank 在受控命令内产生、exam 映射为 HTTP；接口签名见 `spec/qbank-api-v1.md`。
 
 ---
 
