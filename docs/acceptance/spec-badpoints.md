@@ -18,3 +18,12 @@
 
 - 核查方式：对照 `spec/module-01~03`、`spec/contract-v0.1/v0.3`、`spec/openapi.yaml` 与第 9–10 周评审记录；孙宇萱复核相关测试证据。
 - 为什么 spec 足够清楚：不适用（上表已列 5 条）。
+
+## 3. 验收方核实记录（2026-12-09，记录人：刘艺彤）
+
+- 第 1 条（AC-10/11 可测性）：**未回写属实**——spec/module-02-exam.md L73/78 及 L115-118 仍为前端行为描述，未拆分后端可验证 AC。建议进补丁清单（已对应 `mvp1-patch-list.md` 第 4 项）。
+- 第 2 条（成绩状态存储）：**回写属实**——module-03-grading.md L162 G-06 已冻结 GradePublication 唯一记录决策。
+- 第 3 条（自动交卷触发）：**部分回写属实**——ADR-002 与 docs/spike/spike-auto-submit-trigger/README.md 均存在。
+- 第 4 条（AI 错误码优先级）：**回写属实**——contract-v0.3.md L24 明确「越界检查优先于一致性检查」，L100 错误码表在列。
+- 第 5 条（DDL 归属）：**部分回写属实**——docs/database/schema.sql、seed-*.sql、users.sql 均存在。
+- 核实方式：逐条打开引用文件比对（只读副本 + GitHub 页面）。
