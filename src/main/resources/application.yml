@@ -4,3 +4,16 @@ app:
       # 生产环境通过 AUTH_JWT_SECRET 注入；不得提交真实密钥
       secret: ${AUTH_JWT_SECRET:}
       expiry-seconds: ${AUTH_JWT_EXPIRY_SECONDS:7200}
+
+---
+# 默认 profile（非 dev / demo）排除数据源与 JPA 自动配置，保证无 MySQL 时 CI 与测试仍可启动。
+# dev / demo 由 DatabaseConfig 手动装配数据源（见 ADR-005 §3.1）。
+spring:
+  config:
+    activate:
+      on-profile: "!dev & !demo"
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
