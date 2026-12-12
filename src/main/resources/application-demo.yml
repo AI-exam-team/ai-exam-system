@@ -1,5 +1,11 @@
 # demo profile：演示/验收用，配置与 application-dev.yml 保持一致。
 # 修改 dev 的 db / bootstrap 配置时必须同步本文件，否则 demo 启动会缺少必填项。
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+
 app:
   auth:
     jwt:
