@@ -99,19 +99,20 @@ class QuestionServiceTest {
     void activate_draftToActive_success() {
         Question question = new Question();
         question.setId("q-1");
-        question.setStatus(Question.QuestionStatus.DRAFT);
+        question.setStatus(Question.QuestionStatus.ACTIVE);
         question.setCreatedBy("t-1");
         question.setTotalScore(10);
         question.setType(Question.QuestionType.SHORT_ANSWER);
         question.setStem("题干");
         question.setReferenceAnswer("答案");
 
+        when(questionRepository.activateIfDraft("q-1", "t-1")).thenReturn(1);
         when(questionRepository.findById("q-1")).thenReturn(Optional.of(question));
-        when(questionRepository.save(any(Question.class))).thenAnswer(i -> i.getArgument(0));
 
         Question result = questionService.activate("q-1", "t-1");
 
         assertEquals(Question.QuestionStatus.ACTIVE, result.getStatus());
+        verify(questionRepository).activateIfDraft("q-1", "t-1");
     }
 
     @Test
@@ -121,6 +122,7 @@ class QuestionServiceTest {
         question.setStatus(Question.QuestionStatus.ACTIVE);
         question.setCreatedBy("t-1");
 
+        when(questionRepository.activateIfDraft("q-1", "t-1")).thenReturn(0);
         when(questionRepository.findById("q-1")).thenReturn(Optional.of(question));
 
         QuestionValidationException ex = assertThrows(QuestionValidationException.class,
@@ -128,7 +130,6 @@ class QuestionServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
         assertEquals("QUESTION_NOT_ACTIVATABLE", ex.getCode());
-        verify(questionRepository, never()).save(any(Question.class));
     }
 
     @Test
@@ -138,6 +139,7 @@ class QuestionServiceTest {
         question.setStatus(Question.QuestionStatus.DRAFT);
         question.setCreatedBy("t-2");
 
+        when(questionRepository.activateIfDraft("q-1", "t-1")).thenReturn(0);
         when(questionRepository.findById("q-1")).thenReturn(Optional.of(question));
 
         QuestionValidationException ex = assertThrows(QuestionValidationException.class,
