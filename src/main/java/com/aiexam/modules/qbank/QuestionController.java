@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/questions")
@@ -23,55 +24,51 @@ import java.util.List;
 public class QuestionController {
 
     private final QuestionService questionService;
-    private final RubricItemRepository rubricItemRepository;
 
-    public QuestionController(QuestionService questionService,
-                              RubricItemRepository rubricItemRepository) {
+    public QuestionController(QuestionService questionService) {
         this.questionService = questionService;
-        this.rubricItemRepository = rubricItemRepository;
     }
 
-    /** 建题：AC-1（保存成功、状态 DRAFT）、AC-2（模糊词 409）、AC-3（分值不等 409）。 */
     @PostMapping
     public ResponseEntity<?> create(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @Valid @RequestBody CreateQuestionRequest request) {
         if (user.role() != Role.TEACHER) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(new com.aiexam.auth.ApiError("FORBIDDEN", "仅教师可建题"));
+            return forbidden();
         }
         Question question = questionService.createQuestion(request, user.id());
+        List<RubricItem> rubric = questionService.rubricsOf(question.getId());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(QuestionResponse.of(question, rubricOf(question.getId())));
+                .body(QuestionResponse.of(question, rubric));
     }
 
-    /** 激活：DRAFT -> ACTIVE。 */
     @PostMapping("/{id}/activate")
     public ResponseEntity<?> activate(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user,
             @PathVariable String id) {
         if (user.role() != Role.TEACHER) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(new com.aiexam.auth.ApiError("FORBIDDEN", "仅教师可激活题目"));
+            return forbidden();
         }
         Question question = questionService.activate(id, user.id());
-        return ResponseEntity.ok(QuestionResponse.of(question, rubricOf(question.getId())));
+        List<RubricItem> rubric = questionService.rubricsOf(question.getId());
+        return ResponseEntity.ok(QuestionResponse.of(question, rubric));
     }
 
     @GetMapping
     public ResponseEntity<?> listMine(
             @RequestAttribute(JwtAuthenticationFilter.AUTH_USER_ATTRIBUTE) User user) {
         if (user.role() != Role.TEACHER) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(new com.aiexam.auth.ApiError("FORBIDDEN", "仅教师可查看题目"));
+            return forbidden();
         }
         List<Question> questions = questionService.listMine(user.id());
+        Map<String, List<RubricItem>> rubricMap = questionService.listMineWithRubrics(user.id());
         return ResponseEntity.ok(questions.stream()
-                .map(q -> QuestionResponse.of(q, rubricOf(q.getId())))
+                .map(q -> QuestionResponse.of(q, rubricMap.getOrDefault(q.getId(), List.of())))
                 .toList());
     }
 
-    private List<RubricItem> rubricOf(String questionId) {
-        return rubricItemRepository.findByQuestionIdOrderBySortOrderAsc(questionId);
+    private ResponseEntity<?> forbidden() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new com.aiexam.auth.ApiError("FORBIDDEN", "仅教师可操作题目"));
     }
 }
