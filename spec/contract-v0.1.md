@@ -218,6 +218,7 @@ NOT_READY ──整场所有答卷所有题已复核──► READY ──教师
 | `QUESTION_NOT_FOUND` | 404 | 题目不存在 | qbank |
 | `RUBRIC_SCORE_MISMATCH` | 409 | 评分点分值之和不等于题目分值 | qbank |
 | `RUBRIC_DESCRIPTION_VAGUE` | 409 | 评分点描述含「以及/等等/酌情/其他合理」等不可判定表述 | qbank |
+| `QUESTION_NOT_ACTIVATABLE` | 409 | 对非 DRAFT 状态的题目执行激活 | qbank |
 | `EMPTY_PAPER` | 409 | 试卷无题目即发布 | exam |
 | `PAPER_SCORE_MISMATCH` | 409 | 试卷总分与各题分值之和不一致 | exam |
 | `INVALID_EXAM_WINDOW` | 409 | 开始时间不早于截止时间 | exam |
