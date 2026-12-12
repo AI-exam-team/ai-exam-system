@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Profile({"dev", "demo"})
@@ -71,6 +73,12 @@ public class QuestionService {
 
     @Transactional
     public Question activate(String questionId, String teacherId) {
+        // ADR-005 §5：状态流转用条件更新，避免先查后写（并发安全）。
+        int updated = questionRepository.activateIfDraft(questionId, teacherId);
+        if (updated == 1) {
+            return questionRepository.findById(questionId).orElseThrow();
+        }
+        // 未命中：区分 404 / 403 / 409
         Question question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new QuestionValidationException(
                         HttpStatus.NOT_FOUND, "QUESTION_NOT_FOUND", "题目不存在"));
@@ -78,17 +86,28 @@ public class QuestionService {
             throw new QuestionValidationException(
                     HttpStatus.FORBIDDEN, "FORBIDDEN", "无权操作该题目");
         }
-        if (question.getStatus() != Question.QuestionStatus.DRAFT) {
-            throw new QuestionValidationException(
-                    HttpStatus.CONFLICT, "QUESTION_NOT_ACTIVATABLE",
-                    "仅 DRAFT 状态的题目可激活");
-        }
-        question.setStatus(Question.QuestionStatus.ACTIVE);
-        return questionRepository.save(question);
+        throw new QuestionValidationException(
+                HttpStatus.CONFLICT, "QUESTION_NOT_ACTIVATABLE", "仅 DRAFT 状态的题目可激活");
     }
 
     @Transactional(readOnly = true)
     public List<Question> listMine(String teacherId) {
         return questionRepository.findByCreatedBy(teacherId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RubricItem> rubricsOf(String questionId) {
+        return rubricItemRepository.findByQuestionIdOrderBySortOrderAsc(questionId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<RubricItem>> listMineWithRubrics(String teacherId) {
+        List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        List<String> ids = questions.stream().map(Question::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        List<RubricItem> all = rubricItemRepository.findByQuestionIdInOrderBySortOrderAsc(ids);
+        return all.stream().collect(Collectors.groupingBy(RubricItem::getQuestionId));
     }
 }
