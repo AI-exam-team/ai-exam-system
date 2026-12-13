@@ -1,6 +1,7 @@
 # 模块分工与合并规则
 
 > 状态：2026-12-01 同步 CODEOWNERS 真实账号与第 10 周执行安排（`plans/week10-plan.md`）。组内主笔与评审由各组自行商定，组长不指定。
+> 2026-12-11 调整：qbank 实现主笔明确为周裔，孙宇萱转质量主责（评审、测试与证据）；评审改为组内互评 + 交叉轮换，见 §3.1。
 > 本文与 `.github/CODEOWNERS`、`plans/github-projects.md`、`plans/mvp1-plan.md` 配套使用。
 
 ## 一、组织方式：3 个模块组 + 集成
@@ -9,7 +10,7 @@
 
 | 模块组 | 当前成员 | 模块标识 | 代码目录（规划） | Spec 目录（规划） |
 | --- | --- | --- | --- | --- |
-| 题库与组卷组 | 孙宇萱（主笔）、周裔 | `qbank` | `src/modules/qbank/` | `spec/module-01-qbank.md` |
+| 题库与组卷组 | 周裔（实现主笔）、孙宇萱（质量主责 / 评审） | `qbank` | `src/modules/qbank/` | `spec/module-01-qbank.md` |
 | 在线考试与答卷组 | 钱斓轩（主笔）、李昕彤（集成与评审） | `exam` | `src/modules/exam/` | `spec/module-02-exam.md` |
 | AI 主观题阅卷与教师复核组 | 王麒博（主笔）、左恩东（冷启动/评审） | `grading` | `src/modules/grading/` | `spec/module-03-grading.md` |
 | 集成与契约（兼任） | 李昕彤 | `integration` | `src/main/`、`src/frontend/`、`tests/` 协调 | `spec/`、`adr/`、`plans/` |
@@ -52,6 +53,18 @@
 - CODEOWNERS 命中即自动请求评审；**作者不能给自己背书**，模块组内另一人评审。
 - 同时命中多条时，后出现的规则优先；跨模块变更会同时请求多个 Owner。
 - CODEOWNERS 已生效；`/src/frontend/` 的占位仍保留，命中时由集成负责人人工指定评审。
+
+### 3.1 评审轮换（2026-12-11 起）
+
+> exam 不再设固定 Reviewer；各模块先组内互评，再按周跨组轮换，作者回避。契约、`spec/`、`adr/`、`plans/` 的 PR 仍由李昕彤评审；李昕彤为作者时由任一模块组出 1 人评审。
+
+| 周次 | qbank PR 评审 | exam PR 评审 | grading PR 评审 |
+| --- | --- | --- | --- |
+| 单周 | 钱斓轩 | 左恩东 | 孙宇萱 |
+| 双周 | 王麒博 | 周裔 | 钱斓轩 |
+
+- CODEOWNERS 不变，轮值评审人通过 PR 页面的 Request reviewer 指定。
+- 作者不得评审自己的 PR；同一 PR 至少 1 名非作者评审。
 
 ## 四、跨模块接口变更流程
 
