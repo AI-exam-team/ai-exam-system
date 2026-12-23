@@ -27,6 +27,20 @@
 - 不做 AI 出题、错题讲解、自动定分
 - 不做多租户、移动端、第二家模型接入
 
+## AI 幻觉黑名单（第 11 周补丁 #7 / 第 13 周落地）
+
+> 来源：`docs/acceptance/ai-hallucination-log.md` 第 1~7 条；对应 `AI-01~AI-07`。以下为强制禁止项，违反即视为阻塞项。
+
+- **AI-01** 禁止凭旧版包名导入 Boot 类。按 pom 解析实际依赖，在 Boot 4 JAR 核对 `org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration` 并编译验证。
+- **AI-02** 禁止假设默认 JDBC 不影响测试启动。无 MySQL 跑默认 `AuthIT`，另查 dev/demo 连接日志，分开记录。
+- **AI-03** 禁止依赖 MySQL 默认排序规则。库、表显式使用 `utf8mb4_0900_ai_ci`，核对外键两端字符列，新库连跑两次 schema 无 3780。
+- **AI-04** 禁止假定命令行导入中文自动使用 UTF-8。两份 seed 显式 `SET NAMES utf8mb4`，分别经标准输入导入并比对中文；完整样本核对 2 题、4 评分点、1 卷、2 试卷题。
+- **AI-05** 禁止猜测 Windows 安装器参数。按实际版本核对帮助或官方说明，记录退出码和服务状态，失败不得报成功。
+- **AI-06** 禁止假设 `gh` 已安装或已授权。先查命令和账号，缺失时用已授权网页或 API 核对仓库与 PR，证据不得含凭证。
+- **AI-07** 禁止假定 Maven 在 PATH 或本地与 CI 环境相同。分别核对 Java、Maven 版本和入口，记录工作目录、命令、测试数和构建结论，缺失时明确说明。
+
+**AI-08（补丁 #7 追溯检查）**：合并后按幻觉记录序号 → `CLAUDE.md` 对应段落 → 合并提交 → 复查结论逐条核验，再更新覆盖数。历史记录：2026-12-09 验收核实 0/7 条进入黑名单；第 13 周本段落落地 7/7 条，保留 0/7 历史记录，合并后由组长更新覆盖数。
+
 ## 分支与 PR
 
 - 一任务一分支，从 `main` 拉出：`feature/issue-<issue>-<short-name>` 或 `docs/issue-<issue>-<short-name>`。
