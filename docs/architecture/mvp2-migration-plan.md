@@ -29,7 +29,7 @@
 | --- | --- | --- | --- | --- | --- |
 | M-1 | 快照一致性约束落地：`paper_items` 5 个快照列一致性校验 + `score` / `total_score` 核对；存量快照不追溯改写 | 校验 / 约束 | `paper_items` | 否（只增校验，不改存量） | AC-B1；坏点 #5（DDL 归属，归入本项） |
 | M-2 | qbank 内部接口签名冻结：`markPublished` / `markClosed` / `findDuePapers` / `getPaperSnapshot` 签名表写入 `spec/mvp2-scope.md`（进程内端口，不写 `openapi.yaml`） | 接口契约 | 无（应用层） | 否 | AC-B3；ADR-004 |
-| M-3 | qbank 侧 MVP2 新增字段（如需） | 增列 | 待评审确认 | 待评估（必须可空 / 有默认值） | 迁移计划 |
+| M-3 | qbank 侧 MVP2 新增字段：**无新增字段**（M-1 所需 5 个快照列已在 `docs/database/schema.sql` 的 `paper_items` 落地，本次不增列） | 无（不增列） | 无 | 否 | 迁移计划；AC-B1 |
 | M-4 | qbank 持久层 JPA 迁移（ADR-005）：迁包 `com.exam.* → com.aiexam.modules.qbank.*`、profile 条件排除、`@Profile({"dev","demo"})` Bean 装配、默认 profile 无持久化骨架 | 应用层迁移 | qbank `src/main`、`application.yml`、测试 | 否（不建第二连接池、不建第二库） | ADR-005；`docs/review/mvp2-task-boundaries.md` §一 |
 
 > 说明：MVP2 为「不写业务代码」的规划周，M-1~M-4 本周只写入文档作为待执行步骤，实际 DDL / 接口 / 代码变更在 T13 执行阶段完成；本迁移计划即「评审闸门」依据。

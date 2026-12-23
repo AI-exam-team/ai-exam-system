@@ -37,7 +37,7 @@
 | T21 | `AC-G2` | AI 输出校验与失败降级 | 王麒博（grading） | `feature/issue-<待建>-grading-fallback` | T20 | 并发 + 状态机 | 坏 JSON/缺字段/合计错 502 `AI_OUTPUT_INVALID`；越界优先 502 `AI_SCORE_OUT_OF_RANGE`；超时/上游失败 502 `AI_SERVICE_TIMEOUT` / `AI_SERVICE_UNAVAILABLE`；失败保留确认分；`attempt_count` 递增；耗尽 409 `AI_ATTEMPT_LIMIT_REACHED` |
 | T22 | `AC-G3` | 教师逐题复核与迟到保护 | 王麒博（grading） | `feature/issue-<待建>-grading-review` | T21 | 并发 + 状态机 | 四种 AI 状态均可复核；连续复核取最新且 AI 原值不变；0/满分有效，越界 400 `INVALID_REVIEWED_SCORE`；抢先复核使 PENDING→FAILED，迟到 409 `AI_RESULT_DISCARDED` |
 | T23 | `AC-G4` | 整场复核校验与统一发布成绩 | 王麒博（grading） | `feature/issue-<待建>-grading-publish` | T22 | 状态机 + 并发（事务原子） | 仅 Paper `CLOSED` + 至少 1 份已交卷 + 全部逐题确认可发布；未满足分别 409；P 表唯一 `paper_id`；重复发布 200 原 `publishedAt`；事务失败全回滚；`finalScore` 由 `reviewed_score` 汇总 |
-| T24 | `AC-G5` | 学生本人查分与访问隔离（`GET /api/v1/my/grades/{paperId}`） | 王麒博（grading） | `feature/issue-<待建>-grading-score-view` | T23 | 状态机 + 越权隔离 | 发布前 403 `SCORE_NOT_PUBLISHED`；发布后仅本人可见确认分、意见与总分；不含 AI 分、理由、评分点、参考答案及审计字段；失效 JWT 401；越权 403 `FORBIDDEN` |
+| T24 | `AC-G5` | 学生本人查分与访问隔离（`GET /api/v1/my/grades/{paperId}`，路径待冻结） | 王麒博（grading） | `feature/issue-<待建>-grading-score-view` | T23 | 状态机 + 越权隔离 | 发布前 403 `SCORE_NOT_PUBLISHED`；发布后仅本人可见确认分、意见与总分；不含 AI 分、理由、评分点、参考答案及审计字段；失效 JWT 401；越权 403 `FORBIDDEN` |
 
 ## 3. 依赖与关键路径
 
