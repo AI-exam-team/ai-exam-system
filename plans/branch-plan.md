@@ -57,7 +57,27 @@
 - PR 超过 400 行有效变更时拆分或先写 ADR。
 - 合并窗口：周四 18:00 首次，周五 12:00 只收修复与文档。
 
-## 5. 规则同步
+## 5. MVP2 任务分支（第 13 周规划）
+
+> MVP2 任务 Issue 尚未创建，分支名中 `<待建>` 在 Issue 创建后回填；任务边界以 `plans/mvp2-plan.md` 为准。全部从 `main` 切出，合并方式 squash。
+
+| 任务ID | 分支名 | 类型 | 基础分支 | 关联 AC | 负责人 | 合并要求 |
+| --- | --- | --- | --- | --- | --- | --- |
+| T13 | `feature/issue-<待建>-qbank-migration` | feature | `main` | `AC-B1`、`AC-B3` | 周裔（qbank） | 迁移前置；必须可回滚；孙宇萱 + 李昕彤评审 |
+| T14 | `feature/issue-<待建>-qbank-ports` | feature | `main` | `AC-B3` | 周裔（qbank） | 接口签名三方签字；李昕彤评审 |
+| T15 | `feature/issue-<待建>-qbank-snapshot` | feature | `main` | `AC-B1`、`AC-B2` | 周裔（qbank） | 孙宇萱评审 |
+| T16 | `feature/issue-<待建>-exam-publish` | feature | `main` | `AC-E1` | 钱斓轩（exam） | 李昕彤评审 |
+| T17 | `feature/issue-<待建>-exam-enter` | feature | `main` | `AC-E2` | 钱斓轩（exam） | 李昕彤评审 |
+| T18 | `feature/issue-<待建>-exam-submit` | feature | `main` | `AC-E3` | 钱斓轩（exam） | 李昕彤评审 |
+| T19 | `feature/issue-<待建>-exam-auto-submit` | feature | `main` | `AC-E4` | 钱斓轩（exam） | 李昕彤评审；定时幂等人工边界 |
+| T20 | `feature/issue-<待建>-grading-ai-grade` | feature | `main` | `AC-G1` | 王麒博（grading） | 左恩东评审 |
+| T21 | `feature/issue-<待建>-grading-fallback` | feature | `main` | `AC-G2` | 王麒博（grading） | 左恩东评审 |
+| T22 | `feature/issue-<待建>-grading-review` | feature | `main` | `AC-G3` | 王麒博（grading） | 左恩东评审 |
+| T23 | `feature/issue-<待建>-grading-publish` | feature | `main` | `AC-G4` | 王麒博（grading） | 左恩东评审 |
+| T24 | `feature/issue-<待建>-grading-score-view` | feature | `main` | `AC-G5` | 王麒博（grading） | 左恩东评审 |
+| D13 | `docs/issue-106-week13-mvp2-plan` | docs | `main` | `spec/mvp2-scope.md` 等五项交付 | 李昕彤（组长） | 本周唯一 docs PR；非作者评审 + 组长终审 |
+
+## 6. 规则同步
 
 - 2026-12-01 第 10 周沿用：分支名与任务归属不变；T1 分支以本表与 Issue #39 为准 `feature/issue-39-qbank-db-schema`；复核线使用独立文档分支（Issue #68）。
 - 2026-11-25 远端核实：PR #55 已合入 main，`ADR-004` 已接受；T5、T7 的 ADR-004 闸门解除，可按本表开发。
