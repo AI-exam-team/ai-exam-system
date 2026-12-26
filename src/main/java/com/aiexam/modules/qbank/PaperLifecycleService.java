@@ -1,0 +1,138 @@
+package com.aiexam.modules.qbank;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Paper 生命周期受控命令 + 只读查询实现（ADR-004）。
+ * 只实现内部端口，不暴露 Controller；快照冻结语义见 ADR-001（组卷时已存基线，
+ * 发布仅做状态迁移，T14 最小实现不新增快照写）。
+ */
+@Service
+@Profile({"dev", "demo"})
+public class PaperLifecycleService implements PaperLifecyclePort, PaperDueQueryPort, PaperQueryPort {
+
+    private final PaperRepository paperRepository;
+    private final PaperItemRepository paperItemRepository;
+
+    public PaperLifecycleService(PaperRepository paperRepository,
+                                 PaperItemRepository paperItemRepository) {
+        this.paperRepository = paperRepository;
+        this.paperItemRepository = paperItemRepository;
+    }
+
+    @Override
+    @Transactional
+    public PaperForExam markPublished(String paperId, String teacherId,
+                                      LocalDateTime startAt, LocalDateTime endAt,
+                                      LocalDateTime publishedAt) {
+        Paper paper = paperRepository.findById(paperId).orElse(null);
+        if (paper == null) {
+            throw new PaperValidationException(
+                    HttpStatus.NOT_FOUND, "PAPER_NOT_FOUND", "试卷不存在");
+        }
+        // 1. 归属校验（403）
+        if (!paper.getCreatedBy().equals(teacherId)) {
+            throw new PaperValidationException(
+                    HttpStatus.FORBIDDEN, "FORBIDDEN", "无权发布该试卷");
+        }
+        // 2. 状态校验（409 PAPER_NOT_DRAFT）
+        if (paper.getStatus() != Paper.PaperStatus.DRAFT) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "PAPER_NOT_DRAFT", "仅草稿状态的试卷可发布");
+        }
+        // 3. items 非空（409 EMPTY_PAPER）
+        List<PaperItem> items = paperItemRepository.findByPaperIdOrderBySortOrderAsc(paperId);
+        if (items == null || items.isEmpty()) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "EMPTY_PAPER", "试卷未包含任何题目");
+        }
+        // 4. 总分核对（409 PAPER_SCORE_MISMATCH）
+        int sum = items.stream().mapToInt(PaperItem::getScore).sum();
+        if (paper.getTotalScore() == null || paper.getTotalScore() != sum) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "PAPER_SCORE_MISMATCH", "试卷总分与各题分值之和不一致");
+        }
+        // 5. 时间窗口校验（409 INVALID_EXAM_WINDOW）
+        if (startAt == null || endAt == null || !startAt.isBefore(endAt)
+                || !endAt.isAfter(LocalDateTime.now())) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "INVALID_EXAM_WINDOW", "考试时间窗口无效或已过期");
+        }
+        // 6. 写入状态与窗口
+        paper.setStatus(Paper.PaperStatus.PUBLISHED);
+        paper.setStartAt(startAt);
+        paper.setEndAt(endAt);
+        paper.setPublishedAt(publishedAt);
+        paperRepository.save(paper);
+
+        return toPaperForExam(paper, items);
+    }
+
+    @Override
+    @Transactional
+    public void markClosed(String paperId) {
+        Paper paper = paperRepository.findById(paperId).orElse(null);
+        if (paper == null) {
+            throw new PaperValidationException(
+                    HttpStatus.NOT_FOUND, "PAPER_NOT_FOUND", "试卷不存在");
+        }
+        // 已是 CLOSED 幂等成功；仅 PUBLISHED 可关闭
+        if (paper.getStatus() == Paper.PaperStatus.CLOSED) {
+            return;
+        }
+        if (paper.getStatus() != Paper.PaperStatus.PUBLISHED) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "PAPER_NOT_PUBLISHED", "仅已发布试卷可关闭");
+        }
+        paper.setStatus(Paper.PaperStatus.CLOSED);
+        paperRepository.save(paper);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaperDue> findDuePapers(LocalDateTime now) {
+        return paperRepository.findByStatusAndEndAtLessThanEqual(Paper.PaperStatus.PUBLISHED, now)
+                .stream()
+                .map(p -> new PaperDue(p.getId(), p.getEndAt()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaperForExam getPaperSnapshot(String paperId) {
+        Paper paper = paperRepository.findById(paperId).orElse(null);
+        if (paper == null) {
+            throw new PaperValidationException(
+                    HttpStatus.NOT_FOUND, "PAPER_NOT_FOUND", "试卷不存在");
+        }
+        List<PaperItem> items = paperItemRepository.findByPaperIdOrderBySortOrderAsc(paperId);
+        return toPaperForExam(paper, items == null ? List.of() : items);
+    }
+
+    private PaperForExam toPaperForExam(Paper paper, List<PaperItem> items) {
+        List<PaperForExam.Item> itemList = items.stream()
+                .map(i -> new PaperForExam.Item(
+                        i.getQuestionId(),
+                        i.getSortOrder(),
+                        i.getScore(),
+                        i.getTypeSnapshot(),
+                        i.getStemSnapshot()))
+                .toList();
+        return new PaperForExam(
+                paper.getId(),
+                paper.getTitle(),
+                paper.getTotalScore(),
+                paper.getStatus().name(),
+                paper.getStartAt(),
+                paper.getEndAt(),
+                paper.getPublishedAt(),
+                paper.getCreatedBy(),
+                itemList);
+    }
+}
