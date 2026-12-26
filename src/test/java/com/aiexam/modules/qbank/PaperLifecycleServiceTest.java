@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -184,7 +185,7 @@ class PaperLifecycleServiceTest {
         due.setStatus(Paper.PaperStatus.PUBLISHED);
         due.setEndAt(LocalDateTime.now().minusMinutes(5));
         when(paperRepository.findByStatusAndEndAtLessThanEqual(
-                Paper.PaperStatus.PUBLISHED, LocalDateTime.now()))
+                eq(Paper.PaperStatus.PUBLISHED), any(LocalDateTime.class)))
                 .thenReturn(List.of(due));
 
         List<PaperDue> result = service.findDuePapers(LocalDateTime.now());
