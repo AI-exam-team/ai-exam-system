@@ -65,14 +65,37 @@ class PaperLifecycleServiceTest {
 
         LocalDateTime start = LocalDateTime.now().plusMinutes(10);
         LocalDateTime end = start.plusHours(2);
-        PaperForExam result = service.markPublished("p-1", "t-1", start, end, LocalDateTime.now());
+        LocalDateTime publishedAt = LocalDateTime.now();
+        when(paperRepository.publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt)))
+                .thenReturn(1);
+        PaperForExam result = service.markPublished("p-1", "t-1", start, end, publishedAt);
 
         assertNotNull(result);
         assertEquals("PUBLISHED", result.getStatus());
         assertEquals(30, result.getTotalScore());
         assertEquals(2, result.getItems().size());
         assertEquals(Paper.PaperStatus.PUBLISHED, paper.getStatus());
-        verify(paperRepository).save(paper);
+        verify(paperRepository).publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt));
+    }
+
+    @Test
+    void markPublished_conditionUpdateAffectsZeroRows_throwsPAPER_NOT_DRAFT() {
+        Paper paper = draftPaper("p-1", "t-1", 30);
+        when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
+        when(paperItemRepository.findByPaperIdOrderBySortOrderAsc("p-1"))
+                .thenReturn(List.of(item("p-1", "q-1", 10, 1), item("p-1", "q-2", 20, 2)));
+
+        LocalDateTime start = LocalDateTime.now().plusMinutes(10);
+        LocalDateTime end = start.plusHours(2);
+        LocalDateTime publishedAt = LocalDateTime.now();
+        // 条件更新影响 0 行：并发/重复发布（期间已被他人发布）
+        when(paperRepository.publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt)))
+                .thenReturn(0);
+
+        PaperValidationException ex = assertThrows(PaperValidationException.class,
+                () -> service.markPublished("p-1", "t-1", start, end, publishedAt));
+        assertEquals("PAPER_NOT_DRAFT", ex.getCode());
+        verify(paperRepository).publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt));
     }
 
     @Test
@@ -86,7 +109,7 @@ class PaperLifecycleServiceTest {
                         LocalDateTime.now().plusHours(2),
                         LocalDateTime.now()));
         assertEquals("FORBIDDEN", ex.getCode());
-        verify(paperRepository, never()).save(any());
+        verify(paperRepository, never()).publishIfDraft(any(), any(), any(), any());
     }
 
     @Test
@@ -153,10 +176,11 @@ class PaperLifecycleServiceTest {
         Paper paper = draftPaper("p-1", "t-1", 30);
         paper.setStatus(Paper.PaperStatus.PUBLISHED);
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
+        when(paperRepository.closeIfPublished("p-1")).thenReturn(1);
 
         service.markClosed("p-1");
         assertEquals(Paper.PaperStatus.CLOSED, paper.getStatus());
-        verify(paperRepository).save(paper);
+        verify(paperRepository).closeIfPublished("p-1");
     }
 
     @Test
@@ -166,7 +190,7 @@ class PaperLifecycleServiceTest {
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
 
         service.markClosed("p-1");
-        verify(paperRepository, never()).save(any());
+        verify(paperRepository, never()).closeIfPublished(any());
     }
 
     @Test
@@ -177,6 +201,19 @@ class PaperLifecycleServiceTest {
         PaperValidationException ex = assertThrows(PaperValidationException.class,
                 () -> service.markClosed("p-1"));
         assertEquals("PAPER_NOT_PUBLISHED", ex.getCode());
+        verify(paperRepository, never()).closeIfPublished(any());
+    }
+
+    @Test
+    void markClosed_conditionUpdateAffectsZeroRows_isIdempotent() {
+        // 并发关闭：findById 时仍 PUBLISHED，但条件更新时已被他人关闭为 CLOSED → 影响 0 行，幂等成功
+        Paper paper = draftPaper("p-1", "t-1", 30);
+        paper.setStatus(Paper.PaperStatus.PUBLISHED);
+        when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
+        when(paperRepository.closeIfPublished("p-1")).thenReturn(0);
+
+        service.markClosed("p-1");
+        verify(paperRepository).closeIfPublished("p-1");
     }
 
     @Test
