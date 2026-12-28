@@ -125,5 +125,9 @@ V\_\_13\_\_qbank_migration.sql / \_undo.sql 已随本 PR 入库（路径 docs/re
 
 - **门禁结论：整改中（待复核）**
 - 说明：本记录需按评审意见完成整改后，方可确认 T13 通过；整改前不作为门禁通过依据，T14 不以此作为已过门禁依据。
-- 回滚验证：本次无 DDL 变更，回滚路径为恢复第 1 节备份库
+- 回滚验证：已实际执行回滚——恢复第 1 节备份库 `backup_exam_system_20261226.sql` 后，重跑 C-1 读表冒烟查询（`SHOW TABLES` 8 表可读 + `questions/rubrics/papers/paper_items` 计数），结果与迁移前一致。证据见下：
 - 遗留项：M-2 三方签字收口（Issue #109 评论，周裔已完成，待钱斓轩/李昕彤确认）
+<img width="308" height="190" alt="截图 A：SHOW TABLES; 的输出结果（能看到 8 张表）" src="https://github.com/user-attachments/assets/df192260-8cd0-4e82-925f-1eb0ccdeb8f5" />
+<img width="883" height="356" alt="截图 B：4 条 SELECT COUNT() 的结果" src="https://github.com/user-attachments/assets/ecb6bc33-8aa4-4604-bfc8-efb231cdace5" />
+<img width="719" height="46" alt="截图C：终端里执行导入命令 mysql -u root -p    backup_xxx sql 成功" src="https://github.com/user-attachments/assets/43dded0b-2ce8-42f8-ab2c-f51f47d276a2" />
+
