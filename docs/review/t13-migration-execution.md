@@ -53,6 +53,8 @@ DESC paper_items;
 -- 回滚路径：恢复第 1 节备份库
 ```
 
+V\_\_13\_\_qbank_migration.sql / \_undo.sql 已随本 PR 入库（路径 docs/review/assets/），无 DDL，仅校验查询。
+
 ---
 
 ## 3. 接口签名冻结（M-2 / AC-B3）
@@ -94,13 +96,13 @@ DESC paper_items;
 
 ### 5.1 qbank（P0）
 
-| 回归项                 | 验证方式                                                                                        | 结果   |
-| ------------------- | ------------------------------------------------------------------------------------------- | ---- |
-| Q-1 建题保存            | `QuestionServiceTest.createQuestion_success_savesDraft`                                     | ✅ 通过 |
-| Q-2 模糊词拦截           | `QuestionControllerTest.create_vagueDescription_returns409`（409 `RUBRIC_DESCRIPTION_VAGUE`） | ✅ 通过 |
-| Q-3 分值不等拦截          | `QuestionControllerTest.create_scoreMismatch_returns409`（409 `RUBRIC_SCORE_MISMATCH`）       | ✅ 通过 |
-| Q-4 组卷 DRAFT + 总分汇总 | DB 验证：`papers=1`、`paper_items=2`、`total_score=30 = Σ score(10+20)`                          | ✅ 通过 |
-| Q-5 快照完整性           | DB 验证：`type_match=1`、`score_match=1`，快照与原题逐字段一致                                             | ✅ 通过 |
+| 回归项                 | 验证方式                                                                                        | 结果                                 |
+| ------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Q-1 建题保存            | `QuestionServiceTest.createQuestion_success_savesDraft`                                     | ✅ 通过                               |
+| Q-2 模糊词拦截           | `QuestionControllerTest.create_vagueDescription_returns409`（409 `RUBRIC_DESCRIPTION_VAGUE`） | ✅ 通过                               |
+| Q-3 分值不等拦截          | `QuestionControllerTest.create_scoreMismatch_returns409`（409 `RUBRIC_SCORE_MISMATCH`）       | ✅ 通过                               |
+| Q-4 组卷 DRAFT + 总分汇总 | DB 验证：`papers=1`、`paper_items=2`、`total_score=30 = Σ score(10+20)`                          | ⚠️ 仅 seed 数据验证（不代表 T4 组卷回归，T4 未实现） |
+| Q-5 快照完整性           | DB 验证：`type_match=1`、`score_match=1`，快照与原题逐字段一致                                             | ⚠️ 仅 seed 数据验证（不代表 T4 快照回归，T4 未实现） |
 
 ### 5.2 exam（P1）
 
