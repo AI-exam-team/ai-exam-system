@@ -64,12 +64,16 @@ public class PaperLifecycleService implements PaperLifecyclePort, PaperDueQueryP
             throw new PaperValidationException(
                     HttpStatus.CONFLICT, "INVALID_EXAM_WINDOW", "考试时间窗口无效或已过期");
         }
-        // 6. 写入状态与窗口
+        // 6. 条件更新写入状态与窗口（AC-B3：WHERE status='DRAFT'，影响 0 行即并发/重复发布）
+        int updated = paperRepository.publishIfDraft(paperId, startAt, endAt, publishedAt);
+        if (updated == 0) {
+            throw new PaperValidationException(
+                    HttpStatus.CONFLICT, "PAPER_NOT_DRAFT", "仅草稿状态的试卷可发布");
+        }
         paper.setStatus(Paper.PaperStatus.PUBLISHED);
         paper.setStartAt(startAt);
         paper.setEndAt(endAt);
         paper.setPublishedAt(publishedAt);
-        paperRepository.save(paper);
 
         return toPaperForExam(paper, items);
     }
@@ -82,16 +86,22 @@ public class PaperLifecycleService implements PaperLifecyclePort, PaperDueQueryP
             throw new PaperValidationException(
                     HttpStatus.NOT_FOUND, "PAPER_NOT_FOUND", "试卷不存在");
         }
-        // 已是 CLOSED 幂等成功；仅 PUBLISHED 可关闭
+        // 已是 CLOSED：幂等成功（ADR-004 §1）
         if (paper.getStatus() == Paper.PaperStatus.CLOSED) {
             return;
         }
+        // 非 PUBLISHED（即 DRAFT）不可关闭（AC-B3 签名表登记码 PAPER_NOT_PUBLISHED）
         if (paper.getStatus() != Paper.PaperStatus.PUBLISHED) {
             throw new PaperValidationException(
                     HttpStatus.CONFLICT, "PAPER_NOT_PUBLISHED", "仅已发布试卷可关闭");
         }
+        // 条件更新：仅当仍为 PUBLISHED 时迁移到 CLOSED（并发/重复关闭由影响行数兜底）
+        int updated = paperRepository.closeIfPublished(paperId);
+        if (updated == 0) {
+            // 期间被并发关闭为 CLOSED → 幂等成功
+            return;
+        }
         paper.setStatus(Paper.PaperStatus.CLOSED);
-        paperRepository.save(paper);
     }
 
     @Override
