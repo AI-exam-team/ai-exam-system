@@ -63,10 +63,12 @@ class PaperLifecycleServiceTest {
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
         when(paperItemRepository.findByPaperIdOrderBySortOrderAsc("p-1")).thenReturn(items);
 
-        LocalDateTime start = LocalDateTime.now().plusMinutes(10);
-        LocalDateTime end = start.plusHours(2);
         LocalDateTime publishedAt = LocalDateTime.now();
-        when(paperRepository.publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt)))
+        LocalDateTime start = publishedAt.plusMinutes(10);
+        LocalDateTime end = start.plusHours(2);
+        when(paperRepository.publishIfDraft(
+                eq("p-1"), eq(start), eq(end), eq(publishedAt),
+                eq(Paper.PaperStatus.DRAFT), eq(Paper.PaperStatus.PUBLISHED)))
                 .thenReturn(1);
         PaperForExam result = service.markPublished("p-1", "t-1", start, end, publishedAt);
 
@@ -74,8 +76,24 @@ class PaperLifecycleServiceTest {
         assertEquals("PUBLISHED", result.getStatus());
         assertEquals(30, result.getTotalScore());
         assertEquals(2, result.getItems().size());
-        assertEquals(Paper.PaperStatus.PUBLISHED, paper.getStatus());
-        verify(paperRepository).publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt));
+        assertEquals(start, result.getStartAt());
+        assertEquals(end, result.getEndAt());
+        verify(paperRepository).publishIfDraft(
+                eq("p-1"), eq(start), eq(end), eq(publishedAt),
+                eq(Paper.PaperStatus.DRAFT), eq(Paper.PaperStatus.PUBLISHED));
+    }
+
+    @Test
+    void markPublished_notFound_throwsPAPER_NOT_FOUND() {
+        when(paperRepository.findById("missing")).thenReturn(java.util.Optional.empty());
+
+        PaperValidationException ex = assertThrows(PaperValidationException.class,
+                () -> service.markPublished("missing", "t-1",
+                        LocalDateTime.now().plusMinutes(10),
+                        LocalDateTime.now().plusHours(2),
+                        LocalDateTime.now()));
+        assertEquals("PAPER_NOT_FOUND", ex.getCode());
+        verify(paperRepository, never()).publishIfDraft(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -85,17 +103,21 @@ class PaperLifecycleServiceTest {
         when(paperItemRepository.findByPaperIdOrderBySortOrderAsc("p-1"))
                 .thenReturn(List.of(item("p-1", "q-1", 10, 1), item("p-1", "q-2", 20, 2)));
 
-        LocalDateTime start = LocalDateTime.now().plusMinutes(10);
-        LocalDateTime end = start.plusHours(2);
         LocalDateTime publishedAt = LocalDateTime.now();
+        LocalDateTime start = publishedAt.plusMinutes(10);
+        LocalDateTime end = start.plusHours(2);
         // 条件更新影响 0 行：并发/重复发布（期间已被他人发布）
-        when(paperRepository.publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt)))
+        when(paperRepository.publishIfDraft(
+                eq("p-1"), eq(start), eq(end), eq(publishedAt),
+                eq(Paper.PaperStatus.DRAFT), eq(Paper.PaperStatus.PUBLISHED)))
                 .thenReturn(0);
 
         PaperValidationException ex = assertThrows(PaperValidationException.class,
                 () -> service.markPublished("p-1", "t-1", start, end, publishedAt));
         assertEquals("PAPER_NOT_DRAFT", ex.getCode());
-        verify(paperRepository).publishIfDraft(eq("p-1"), eq(start), eq(end), eq(publishedAt));
+        verify(paperRepository).publishIfDraft(
+                eq("p-1"), eq(start), eq(end), eq(publishedAt),
+                eq(Paper.PaperStatus.DRAFT), eq(Paper.PaperStatus.PUBLISHED));
     }
 
     @Test
@@ -109,7 +131,7 @@ class PaperLifecycleServiceTest {
                         LocalDateTime.now().plusHours(2),
                         LocalDateTime.now()));
         assertEquals("FORBIDDEN", ex.getCode());
-        verify(paperRepository, never()).publishIfDraft(any(), any(), any(), any());
+        verify(paperRepository, never()).publishIfDraft(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -172,15 +194,35 @@ class PaperLifecycleServiceTest {
     }
 
     @Test
+    void markPublished_endAtExpired_throwsINVALID_EXAM_WINDOW() {
+        Paper paper = draftPaper("p-1", "t-1", 30);
+        when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
+        when(paperItemRepository.findByPaperIdOrderBySortOrderAsc("p-1"))
+                .thenReturn(List.of(item("p-1", "q-1", 10, 1), item("p-1", "q-2", 20, 2)));
+
+        // endAt 已过 publishedAt（即发布时刻窗口已过期）
+        LocalDateTime publishedAt = LocalDateTime.now();
+        LocalDateTime start = publishedAt.minusHours(2);
+        LocalDateTime end = publishedAt.minusHours(1);
+
+        PaperValidationException ex = assertThrows(PaperValidationException.class,
+                () -> service.markPublished("p-1", "t-1", start, end, publishedAt));
+        assertEquals("INVALID_EXAM_WINDOW", ex.getCode());
+        verify(paperRepository, never()).publishIfDraft(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     void markClosed_success_transitionsToClosed() {
         Paper paper = draftPaper("p-1", "t-1", 30);
         paper.setStatus(Paper.PaperStatus.PUBLISHED);
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
-        when(paperRepository.closeIfPublished("p-1")).thenReturn(1);
+        when(paperRepository.closeIfPublished(
+                eq("p-1"), eq(Paper.PaperStatus.PUBLISHED), eq(Paper.PaperStatus.CLOSED)))
+                .thenReturn(1);
 
         service.markClosed("p-1");
-        assertEquals(Paper.PaperStatus.CLOSED, paper.getStatus());
-        verify(paperRepository).closeIfPublished("p-1");
+        verify(paperRepository).closeIfPublished(
+                eq("p-1"), eq(Paper.PaperStatus.PUBLISHED), eq(Paper.PaperStatus.CLOSED));
     }
 
     @Test
@@ -190,7 +232,7 @@ class PaperLifecycleServiceTest {
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
 
         service.markClosed("p-1");
-        verify(paperRepository, never()).closeIfPublished(any());
+        verify(paperRepository, never()).closeIfPublished(any(), any(), any());
     }
 
     @Test
@@ -201,7 +243,7 @@ class PaperLifecycleServiceTest {
         PaperValidationException ex = assertThrows(PaperValidationException.class,
                 () -> service.markClosed("p-1"));
         assertEquals("PAPER_NOT_PUBLISHED", ex.getCode());
-        verify(paperRepository, never()).closeIfPublished(any());
+        verify(paperRepository, never()).closeIfPublished(any(), any(), any());
     }
 
     @Test
@@ -210,10 +252,13 @@ class PaperLifecycleServiceTest {
         Paper paper = draftPaper("p-1", "t-1", 30);
         paper.setStatus(Paper.PaperStatus.PUBLISHED);
         when(paperRepository.findById("p-1")).thenReturn(java.util.Optional.of(paper));
-        when(paperRepository.closeIfPublished("p-1")).thenReturn(0);
+        when(paperRepository.closeIfPublished(
+                eq("p-1"), eq(Paper.PaperStatus.PUBLISHED), eq(Paper.PaperStatus.CLOSED)))
+                .thenReturn(0);
 
         service.markClosed("p-1");
-        verify(paperRepository).closeIfPublished("p-1");
+        verify(paperRepository).closeIfPublished(
+                eq("p-1"), eq(Paper.PaperStatus.PUBLISHED), eq(Paper.PaperStatus.CLOSED));
     }
 
     @Test
