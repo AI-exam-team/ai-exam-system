@@ -16,4 +16,10 @@ public class QuestionExceptionHandler {
         return ResponseEntity.status(ex.getStatus())
                 .body(new ApiError(ex.getCode(), ex.getMessage()));
     }
+
+    @ExceptionHandler(PaperValidationException.class)
+    public ResponseEntity<ApiError> onPaperValidation(PaperValidationException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ApiError(ex.getCode(), ex.getMessage()));
+    }
 }
