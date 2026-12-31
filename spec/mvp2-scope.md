@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v0.1（第 13 周汇总稿） |
-| 状态 | 待评审（第 13 周唯一 docs PR；评审通过后合并并关闭 #105） |
-| 日期 | 2026-12-23 |
+| 版本 | v0.2（第 14 周增量） |
+| 状态 | 待评审（v0.1 已合并；v0.2 仅增量登记候选错误码） |
+| 日期 | 2026-12-29 |
 | 负责人 | 李昕彤（组长 / 集成与契约） |
 | 依据 | `spec/module-01~03`、`spec/contract-v0.3.md`、`spec/openapi.yaml`、`docs/architecture.md` §5.1/§6.3/§6.5、`adr/ADR-001~005`、`docs/database/schema.sql`、`docs/acceptance/mvp1-patch-list.md`、`docs/acceptance/spec-badpoints.md`、Issue #106 各模块定稿评论 |
 | 范围 | MVP2 启动周只做需求与验收标准，**不写业务代码**；AC 均指 MVP2 相对 MVP1 的增量 |
@@ -49,7 +49,7 @@
 | 接口 | 参数 | 返回 | 主要错误码 | 说明 |
 | --- | --- | --- | --- | --- |
 | `PaperLifecyclePort.markPublished` | `paperId, teacherId, startAt, endAt, publishedAt` | `PaperForExam` | 404 `PAPER_NOT_FOUND`、403 `FORBIDDEN`、409 `PAPER_NOT_DRAFT` / `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` | qbank 受控写命令；exam 不直接写 `papers` |
-| `PaperLifecyclePort.markClosed` | `paperId` | `void` | 404 `PAPER_NOT_FOUND`；已 `CLOSED` 幂等成功 | 到期全部答卷交卷成功后调用 |
+| `PaperLifecyclePort.markClosed` | `paperId` | `void` | 404 `PAPER_NOT_FOUND`、409 `PAPER_NOT_PUBLISHED`（候选，待契约 v0.4 登记）；已 `CLOSED` 幂等成功 | 到期全部答卷交卷成功后调用 |
 | `PaperDueQueryPort.findDuePapers` | `now` | `[{ paperId, endAt }]` | — | 只读；枚举 `PUBLISHED && endAt <= now`（含零答卷） |
 | `PaperQueryPort.getPaperSnapshot` | `paperId` | `PaperForExam`（冻结快照） | 404 `PAPER_NOT_FOUND` | 只读；不回源 `questions` |
 
@@ -117,7 +117,7 @@
 | 与 MVP1 交互 | 仅通过 `com.aiexam.modules.qbank.api` 调用 `findDuePapers` / `markClosed`；不直接访问 qbank Mapper/表；不破坏 `module-01 AC-4`、`module-02 AC-5`、`module-03 AC-9`（发布成绩依赖 `CLOSED`） |
 | 状态流转 | paper：`PUBLISHED → CLOSED`；答卷：`DRAFT → SUBMITTED` |
 | AC 描述 | 单实例 `@Scheduled(fixedDelay=30_000)`（非 `fixedRate`）、单批上限 200，`findDuePapers(now)` 扫描 `status=PUBLISHED && endAt <= now` 的试卷（含零答卷试卷）；逐份自动交卷，该试卷全部答卷交卷成功后才 `markClosed`。**请求兜底**：`endAt` 后学生调保存/交卷时，先对本人 `DRAFT` 答卷执行同一条件更新；兜底成功 → 409 `EXAM_ALREADY_SUBMITTED`，仍 `DRAFT` → 403 `EXAM_CLOSED`；进入接口仍 403，状态由 `GET /api/v1/exams?status=AVAILABLE` 的 `answerSheetStatus` 展示 |
-| 异常流 | ① 单份试卷处理异常（含状态已非 `PUBLISHED`）→ 按试卷 try/catch 记日志并继续处理其他试卷，下一轮重试；不新造未登记错误码（`PAPER_NOT_PUBLISHED` 未登记，若确需须先登记「候选待登记」再写）；② 任一份答卷交卷失败 → 本轮不 `markClosed`，下一轮重试；③ 试卷不存在 → 记日志跳过；④ 重复扫描 → 幂等，无副作用；⑤ 失败重试：不设硬性次数上限、不加补偿表，按 30s `fixedDelay` 下一轮自然重试，单份失败记日志、不阻塞其他答卷，连续失败升级人工（architecture §6.3.8）；告警阈值/方式在 T19 实现任务细化，不写进 AC 数值 |
+| 异常流 | ① 单份试卷处理异常（含状态已非 `PUBLISHED`）→ 按试卷 try/catch 记日志并继续处理其他试卷，下一轮重试；不新造未登记错误码（`PAPER_NOT_PUBLISHED` 已按候选登记，见 AC-B3 签名表；可按候选口径使用，转正式须待契约 v0.4 登记）；② 任一份答卷交卷失败 → 本轮不 `markClosed`，下一轮重试；③ 试卷不存在 → 记日志跳过；④ 重复扫描 → 幂等，无副作用；⑤ 失败重试：不设硬性次数上限、不加补偿表，按 30s `fixedDelay` 下一轮自然重试，单份失败记日志、不阻塞其他答卷，连续失败升级人工（architecture §6.3.8）；告警阈值/方式在 T19 实现任务细化，不写进 AC 数值 |
 | 幂等键 | `uk_answer_sheet_paper_student` 唯一约束 + `WHERE status='DRAFT'` 条件更新 + `markClosed` 对 `CLOSED` 天然幂等（无 `scanId`：schema 无此字段，MVP1 单实例 `fixedDelay` 不重叠；多实例需另起 ADR） |
 | 证据方式 | 调度器测试覆盖到期试卷 + 零答卷 + 单份失败隔离；连续跑两轮对比无副作用；DB 断言 `submitted_at = end_at`、`submit_type='AUTO'`；兜底路径用例（`endAt` 后保存/交卷 → 409/403） |
 | 人工边界 | 定时幂等 + 并发 + 状态机 |
@@ -149,6 +149,7 @@
 | 历史快照被篡改 | 409 | `PAPER_SNAPSHOT_MUTATED` | 候选，待契约 v0.4 登记 | AC-B2 |
 | 发布非 `DRAFT` / 重复发布 | 409 | `PAPER_NOT_DRAFT` | 待契约升版转正式 | AC-B3、AC-E1 |
 | 发布空卷 / 总分不符 / 窗口非法 | 409 | `EMPTY_PAPER` / `PAPER_SCORE_MISMATCH` / `INVALID_EXAM_WINDOW` | 已登记（contract） | AC-E1 |
+| qbank 内部端口 `markClosed` 关闭非 `PUBLISHED` 试卷 | 409 | `PAPER_NOT_PUBLISHED` | 候选，待契约 v0.4 登记 | AC-B3 |
 | 试卷不存在 / 非 `PUBLISHED` | 404 | `PAPER_NOT_FOUND` | 待契约升版 | AC-B3、AC-E1、AC-E2 |
 | 窗口未开始 / 已结束 | 403 | `EXAM_NOT_STARTED` / `EXAM_CLOSED` | 已登记（contract） | AC-E2、AC-E3、AC-E4 |
 | 重复交卷 / 已交卷保存 | 409 | `EXAM_ALREADY_SUBMITTED` | 已登记（contract） | AC-E3、AC-E4 |
@@ -156,6 +157,8 @@
 | 参数校验失败 | 400 | `VALIDATION_ERROR` | 待契约升版 | AC-E1、AC-E3 |
 | 未认证 / 越权 | 401 / 403 | `UNAUTHORIZED` / `FORBIDDEN` | 已登记（contract） | AC-E1~E3、AC-G5 |
 | grading 初评 / 复核 / 发布 / 查分 | 400/403/409/502 | 按 `contract-v0.3` §6 | 已冻结 | AC-G1~G5 |
+
+> 注：exam 对外接口对「试卷不存在 / 非 `PUBLISHED`」仍按 AC-E2 返回 404 `PAPER_NOT_FOUND`，与内部端口 `markClosed` 的 409 `PAPER_NOT_PUBLISHED` 分属不同场景。
 
 ## 7. 与 MVP1 交互及受保护旧 AC
 
@@ -196,3 +199,4 @@
 | 版本 | 日期 | 变更人 | 变更内容 |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-23 | 李昕彤 | 汇总 Issue #106 各模块定稿：3 条候选能力 12 条增量 AC（AC-B1~B3、AC-E1~E4、AC-G1~G5）、异常流与错误码、与 MVP1 交互、第 12 周九列回填与 AI-01~08 |
+| v0.2 | 2026-12-29 | 李昕彤 | 登记 `PAPER_NOT_PUBLISHED`（候选，待契约 v0.4 登记）：AC-B3 签名表 `markClosed` 错误码、第 6 节错误码汇总、AC-E4 异常流同步标注；区分 exam 对外 404 `PAPER_NOT_FOUND` 与内部端口 409 `PAPER_NOT_PUBLISHED` 场景 |
