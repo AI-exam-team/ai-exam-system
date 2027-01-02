@@ -2,10 +2,10 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v0.1（第 15 周封版稿） |
+| 版本 | v0.2（第 15 周封版稿，W1 实测已回填） |
 | 日期 | 2027-01-02 |
-| 执行人 | 周裔（W1 实跑）；组长（集成与契约，汇总） |
-| 复核 | 孙宇萱 |
+| 执行人 | 组长（集成与契约，代跑 W1 实测） |
+| 复核 | 孙宇萱（待复核） |
 | 基于提交 | `main` `a189925` |
 | 依据 | 课程第 15 周检查表、`docs/review/project-freeze.md`、`docs/review/mvp2-regression-evidence.md`（PR #115） |
 
@@ -44,22 +44,22 @@
 
 ## 3. 集成链路步骤表
 
-> 环境：JDK 21、Maven 3.9.x（`-Dmaven.repo.local=D:\maven\.m2\repository`）、MySQL 8（Docker Compose，宿主 3307）、`dev` profile 启动（`DB_SEED_LOCATION=docs/database/seed-qbank.sql`），`http://127.0.0.1:8080`。
-> “实际”列由 W1（周裔）实跑后回填原始输出/截图；本稿仅保留预期与证据位置。
+> 环境：JDK 21（Adoptium 21.0.13.1）、Maven 3.9.16（`-Dmaven.repo.local=D:\maven\.m2\repository`）、MySQL 8（Docker Compose，宿主 3307，容器 `ai-exam-mysql` healthy）、`dev` profile 启动（`DB_SEED_LOCATION=docs/database/seed-qbank.sql`），`http://127.0.0.1:8080`。
+> “实际”列为 2027-01-02 实测结果（本机一次性执行，未留存截图文件；原始输出见下表文字记录）。
 
-| 步骤 | 操作 | 预期 | 实际（W1 回填） | 证据 | 对应 AC |
+| 步骤 | 操作 | 预期 | 实际（2027-01-02 实测） | 证据 | 对应 AC |
 | --- | --- | --- | --- | --- | --- |
-| 0 | 启动 MySQL 与 `dev` profile 应用 | 日志出现 `Tomcat started on port 8080` 与 schema/seed 执行日志 | 待 W1 回填 | 启动日志 / `docker compose ps` | S1 |
-| 1 | 教师登录 `POST /api/v1/auth/login` | 200，返回 JWT 与 `role=TEACHER` | 待 W1 回填 | 响应体（token 脱敏） | `module-02 AC-9` |
-| 2 | 无 token `GET /api/v1/questions` | 401 `UNAUTHORIZED` | 待 W1 回填 | 响应状态码与响应体 | `module-02 AC-9` |
-| 3 | 学生 token `GET /api/v1/questions` | 403 `FORBIDDEN` | 待 W1 回填 | 响应状态码与响应体 | `module-02 AC-9` |
-| 4 | 建题 `POST /api/v1/questions`（2 个评分点，总分=分值之和） | 201，`status=DRAFT`；`questions`/`rubrics` 新增行 | 待 W1 回填 | 响应 + DB 查询 | `module-01 AC-1` |
-| 5 | 模糊词：评分点描述含“等等” | 409 `RUBRIC_DESCRIPTION_VAGUE`；DB 行数不变（事务回滚） | 待 W1 回填 | 响应 + DB 计数 | `module-01 AC-2` |
-| 6 | 分值不符：评分点之和 ≠ 总分 | 409 `RUBRIC_SCORE_MISMATCH`；DB 行数不变 | 待 W1 回填 | 响应 + DB 计数 | `module-01 AC-3` |
-| 7 | 激活 `POST /api/v1/questions/{id}/activate` | 200，`status` `DRAFT`→`ACTIVE` | 待 W1 回填 | 响应 + DB 查询 | `module-01 AC-1` |
-| 8 | 重复激活同一题 | 409 `QUESTION_NOT_ACTIVATABLE`（幂等保护） | 待 W1 回填 | 响应 | `module-01 AC-1` |
-| 9 | 我的题目 `GET /api/v1/questions` | 200，列表含新题 | 待 W1 回填 | 响应体 | `module-01 AC-1` |
-| 10 | 数据层校验：`docs/review/assets/V__13__qbank_migration.sql`（`missing_snapshot_rows`、`DESC paper_items`）、`SHOW TABLES`（8 表）、seed 计数 | 校验 SQL 可执行；8 表可读；seed 计数与 `seed-qbank.sql` 一致 | 待 W1 回填 | SQL 输出 | 迁移 M-1、`AC-B1` |
+| 0 | 启动 MySQL 与 `dev` profile 应用 | 日志出现 `Tomcat started on port 8080` 与 schema/seed 执行日志 | 通过：容器 `ai-exam-mysql` 为 healthy；日志 17:08:33 出现 `Tomcat started on port 8080`、`Started AiExamApplication`、`执行 schema 脚本：docs/database/schema.sql`、`执行 seed 脚本：docs/database/seed-qbank.sql` | `docker compose ps`、应用启动日志 | S1 |
+| 1 | 教师登录 `POST /api/v1/auth/login` | 200，返回 JWT 与 `role=TEACHER` | 200，`role=TEACHER`，`userId=t-1`（token 脱敏） | 响应体 | `module-02 AC-9` |
+| 2 | 无 token `GET /api/v1/questions` | 401 `UNAUTHORIZED` | 401 `{"code":"UNAUTHORIZED","message":"未登录或凭证失效"}` | 响应 | `module-02 AC-9` |
+| 3 | 学生 token `GET /api/v1/questions` | 403 `FORBIDDEN` | 403 `{"code":"FORBIDDEN","message":"仅教师可操作题目"}` | 响应 | `module-02 AC-9` |
+| 4 | 建题 `POST /api/v1/questions`（2 个评分点，总分=分值之和） | 201，`status=DRAFT`；`questions`/`rubrics` 新增行 | 201，`status=DRAFT`、`createdBy=t-1`；建题前 questions/rubrics = 2/4，建题后 = 3/6（另一次复测 201 后为 4/8） | 响应 + DB 计数 | `module-01 AC-1` |
+| 5 | 模糊词：评分点描述含“等等” | 409 `RUBRIC_DESCRIPTION_VAGUE`；DB 行数不变（事务回滚） | 409 `RUBRIC_DESCRIPTION_VAGUE`（评分点描述包含不可判定表述）；无新增行 | 响应 + DB 计数 | `module-01 AC-2` |
+| 6 | 分值不符：评分点之和 ≠ 总分 | 409 `RUBRIC_SCORE_MISMATCH`；DB 行数不变 | 409 `RUBRIC_SCORE_MISMATCH`（评分点分值之和与题目总分不一致）；无新增行 | 响应 + DB 计数 | `module-01 AC-3` |
+| 7 | 激活 `POST /api/v1/questions/{id}/activate` | 200，`status` `DRAFT`→`ACTIVE` | 200，`status=ACTIVE`；DB `status` 由 `DRAFT` 变为 `ACTIVE`（题目 id `e38a3edc-7f20-442b-9662-dbaa7a8756fc`） | 响应 + DB 查询 | `module-01 AC-1` |
+| 8 | 重复激活同一题 | 409 `QUESTION_NOT_ACTIVATABLE`（幂等保护） | 409 `QUESTION_NOT_ACTIVATABLE`（仅 DRAFT 状态的题目可激活） | 响应 | `module-01 AC-1` |
+| 9 | 我的题目 `GET /api/v1/questions` | 200，列表含新题 | 200，列表含新题（`status=ACTIVE`，含 2 个评分点）与 2 道 seed 题，共 3 条 | 响应体 | `module-01 AC-1` |
+| 10 | 数据层校验：`docs/review/assets/V__13__qbank_migration.sql`（`missing_snapshot_rows`、`DESC paper_items`）、`SHOW TABLES`（8 表）、seed 计数 | 校验 SQL 可执行；8 表可读；seed 计数与 `seed-qbank.sql` 一致 | `missing_snapshot_rows=0`；`DESC paper_items` 显示 5 个快照列齐全；`SHOW TABLES` 8 表可读；计数 questions=4 / rubrics=8 / papers=1 / paper_items=2（papers/paper_items 来自容器初始化 `seed-full.sql`） | SQL 输出 | 迁移 M-1、`AC-B1` |
 
 ## 4. 全量回归结果
 
@@ -68,7 +68,7 @@
 - 命令：`mvn test`（JDK 21，默认 profile；`-Dmaven.repo.local=D:\maven\.m2\repository`）
 - 基线证据：`docs/review/mvp2-regression-evidence.md`（PR #115）记录 T13 基线 8 项 + T14 `PaperLifecycleServiceTest` 16 项 = **24 项**（`Failures: 0, Errors: 0, Skipped: 0`）。
 - 测试类：`QuestionServiceTest`、`QuestionControllerTest`、`PaperLifecycleServiceTest`（默认 `mvn test`）；`AuthIT` 为需真实 MySQL 的独立验收测试，单独运行，不计入默认计数（AI-02）。
-- **W1 重跑结果**：待 W1 回填（以实际输出为准，不沿用旧数字）。
+- **W1 重跑结果（2027-01-02 实测，Maven 3.9.16 / JDK 21.0.13.1）**：`Tests run: 24, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`；分项：`PaperLifecycleServiceTest` 16、`QuestionServiceTest` 6、`QuestionControllerTest` 2。
 
 ### 4.2 手工用例
 
@@ -86,7 +86,7 @@
 
 ### 5.1 失败项
 
-- 封版范围内集成链路与测试：待 W1 实跑确认（本稿不回填“通过”字样）。
+- 封版范围内集成链路（§3 步骤 0–10）与 `mvn test`：2027-01-02 实测全部通过，无失败项。
 - 已知问题（P2，不影响演示）见 `docs/review/project-freeze.md` §4。
 
 ### 5.2 未实现清单（如实登记，不冒充通过）
@@ -102,4 +102,4 @@
 
 - 本次封版为 **MVP1 子集（T1–T3 + T13/T14）**；已实现链路的集成步骤与回归证据以 §3/§4 为准。
 - **MVP2 全链路未打通**，T4、T5–T12、T15–T24 未实现，不写作“全链路通过”；封版范围与已知问题见 `docs/review/project-freeze.md`。
-- 封版前置：W1 回填 §3/§4 实测结果 → W2 PR 合并 → W3 打 `v1.0-freeze` Tag。
+- 封版前置：W1 实测结果已于 2027-01-02 回填 §3/§4 → W2 PR 合并 → W3 打 `v1.0-freeze` Tag。
