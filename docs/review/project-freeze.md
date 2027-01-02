@@ -22,9 +22,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| Tag | `v1.0-freeze`（annotated） |
-| 封版提交 | 待 W3 打 Tag 后回填（`git rev-parse v1.0-freeze^{commit}`） |
-| 校验 | Tag 指向提交与封版时 `main` HEAD 一致（`git rev-parse HEAD`） |
+| Tag | `v1.0-freeze`（annotated，已推送远端） |
+| 封版提交 | `f52e57806a4cdb998bd08305a6c1b78772e8e11c`（`git rev-parse v1.0-freeze^{commit}`） |
+| 校验 | Tag 指向提交与封版时 `main` HEAD 一致（`git rev-parse HEAD` = `f52e578`）；本文件为打 Tag 后回填哈希的元数据提交 |
 
 ## 3. 冻结前必修判定
 
@@ -90,5 +90,5 @@
 ### 6.3 收口结果
 
 - open issue：14 → 8（仅保留上述 8 个顺延任务，均带 `deferred` 标签）。
-- open PR：0（契约 PR #114、T14 PR #112、回归证据 PR #115 已合并，`main` 最新 `a189925`）。
+- open PR：0（契约 PR #114、T14 PR #112、回归证据 PR #115、封版冻结包 PR #116 已合并，`main` 最新 `f52e578`，即 `v1.0-freeze` 指向提交）。
 - 新增标签：`deferred`（本轮封版未实现，已登记封版范围说明，后续迭代处理）。
