@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 版本 | v0.9（状态确认，第 10 周执行） |
-| 状态 | 已确认，第 10 周执行中（任务归属、分支与验收标准不变） |
+| 状态 | 已确认，第 15 周封版（T1/T2/T3 已 Done，其余 Backlog；任务归属、分支与验收标准不变） |
 | 日期 | 2026-12-01 |
 | 负责人 | 李昕彤（组长 / 集成与契约） |
 | 依据 | `docs/architecture.md` v0.1；`spec/mvp1-scope.md` v0.2；`spec/module-01~03`；`spec/contract-v0.1.md`；`adr/ADR-001`、`adr/ADR-004`；课程第 9 周 |
@@ -26,9 +26,9 @@
 
 | 任务ID | 对应 spec/AC | 任务描述 | 负责人 | 分支名 | 依赖 | 验收标准 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | `module-01 AC-1`、`AC-3`、`AC-4`；`contract` §3；`ADR-001` 快照字段 | 数据库表与迁移初始化：题目、评分点、试卷、答卷、评分结果（#39） | 周裔（qbank） | `feature/issue-39-qbank-db-schema` | 无 | 迁移可重复执行；表结构与 `contract` §3 一致；三方评审确认字段无遗漏 | Backlog |
-| T2 | `mvp1-scope` §3.3；`module-02 AC-9` | 教师 / 学生登录与 JWT 鉴权（#42） | 李昕彤（组长 / 集成） | `feature/issue-42-auth-jwt` | T1（#39） | 登录成功返回 JWT；无 token / 失效 token 401；越权 403 | Backlog |
-| T3 | `module-01 AC-1`、`AC-2`、`AC-3` | 题目与评分点录入（含模糊词拦截）（#40） | 周裔（qbank） | `feature/issue-40-question-rubric` | T1（#39）；T2（#42，集成） | 建题保存成功；模糊评分点 409 `RUBRIC_DESCRIPTION_VAGUE`；分值不等 409 `RUBRIC_SCORE_MISMATCH` | Backlog |
+| T1 | `module-01 AC-1`、`AC-3`、`AC-4`；`contract` §3；`ADR-001` 快照字段 | 数据库表与迁移初始化：题目、评分点、试卷、答卷、评分结果（#39） | 周裔（qbank） | `feature/issue-39-qbank-db-schema` | 无 | 迁移可重复执行；表结构与 `contract` §3 一致；三方评审确认字段无遗漏 | Done（PR #71） |
+| T2 | `mvp1-scope` §3.3；`module-02 AC-9` | 教师 / 学生登录与 JWT 鉴权（#42） | 李昕彤（组长 / 集成） | `feature/issue-42-auth-jwt` | T1（#39） | 登录成功返回 JWT；无 token / 失效 token 401；越权 403 | Done（PR #75） |
+| T3 | `module-01 AC-1`、`AC-2`、`AC-3` | 题目与评分点录入（含模糊词拦截）（#40） | 周裔（qbank） | `feature/issue-40-question-rubric` | T1（#39）；T2（#42，集成） | 建题保存成功；模糊评分点 409 `RUBRIC_DESCRIPTION_VAGUE`；分值不等 409 `RUBRIC_SCORE_MISMATCH` | Done（PR #102） |
 | T4 | `module-01 AC-4`、`FR-4` | 组卷并保存 DRAFT 试卷（#41） | 周裔（qbank） | `feature/issue-41-paper-draft` | T3（#40）；T1（#39）；T2（#42，集成） | 2–5 题组卷保存为 DRAFT；仅 `ACTIVE` 题目可加入；单题分值继承不可改；总分由各题汇总 | Backlog |
 | T5 | `module-02 AC-1`、`AC-7`、`AC-8`；`ADR-004` | 发布考试与时间窗口校验（DRAFT → PUBLISHED）（#43） | 钱斓轩（exam） | `feature/issue-43-exam-publish` | T4（#41）；T2（#42，集成）；ADR-004（已接受） | 发布成功；空卷 / 总分不符 / 窗口非法分别 409；非本人试卷 403；窗口字段落库且以服务端时间为权威；窗口外 403 `EXAM_NOT_STARTED` / `EXAM_CLOSED` 由 T6 回归 | Backlog |
 | T6 | `module-02 AC-2`、`AC-3`、`AC-10` | 学生进入考试与草稿自动保存（#44） | 钱斓轩（exam） | `feature/issue-44-answer-draft` | T5（#43）、T2（#42，集成）；ADR-002（已接受） | 首次进入建卷、重复进入返回同一份；保存失败 1s/2s/4s 重试 3 次并提示未保存；AC-7/AC-9 只做回归 | Backlog |
@@ -38,6 +38,8 @@
 | T10 | `module-03 AC-6`、`AC-7`、`AC-8` | 教师逐题复核与留痕（#48） | 王麒博（grading） | `feature/issue-48-review` | T9（#47） | 采纳 / 修改 / 驳回均留痕；确认分边界正确；AI 原建议分不被覆盖 | Backlog |
 | T11 | `module-03 AC-9`、`AC-10` | 整场复核校验与统一发布成绩（#49） | 王麒博（grading） | `feature/issue-49-score-publish` | T10（#48） | 未全复核发布 409 `GRADE_NOT_FULLY_REVIEWED`；全复核后 finalScore = 各题确认分之和，无部分发布 | Backlog |
 | T12 | `module-03 AC-11`、`AC-12` | 学生查分与访问隔离（#50） | 王麒博（grading） | `feature/issue-50-score-view` | T11（#49）、T2（#42） | 发布前 403 `SCORE_NOT_PUBLISHED`；发布后仅本人可见确认分与意见；不泄露参考答案与 AI 分 | Backlog |
+
+> 状态回填（2027-01-02，第 15 周封版）：T1（PR #71）、T2（PR #75）、T3（PR #102）已合并，状态改为 `Done`；T4 分支 `feature/issue-41-paper-draft` 的 PR #87 已关闭未合并，保持 `Backlog`；T5–T12 未开始，保持 `Backlog`。封版范围见 `docs/review/project-freeze.md`。
 
 ### 2.1 Issue 级回填字段（2026-11-24 回填）
 

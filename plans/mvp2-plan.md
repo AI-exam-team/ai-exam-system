@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 版本 | v0.1（第 13 周汇总稿） |
-| 状态 | 待评审（第 13 周不写业务代码；评审通过后进入排期） |
+| 状态 | 已评审（第 13 周汇总）；第 15 周封版：T13/T14 已 Done，T15–T24 未开始（见 §2.1 状态回填） |
 | 日期 | 2026-12-23 |
 | 负责人 | 李昕彤（组长 / 集成与契约） |
 | 依据 | `spec/mvp2-scope.md` v0.1、`spec/module-01~03`、`spec/contract-v0.3.md`、`docs/architecture.md` §6.3/§6.5、`adr/ADR-001~005`、`docs/review/mvp2-task-boundaries.md`、Issue #106 |
@@ -38,6 +38,18 @@
 | T22 | `AC-G3` | 教师逐题复核与迟到保护 | 王麒博（grading） | `feature/issue-<待建>-grading-review` | T21 | 并发 + 状态机 | 四种 AI 状态均可复核；连续复核取最新且 AI 原值不变；0/满分有效，越界 400 `INVALID_REVIEWED_SCORE`；抢先复核使 PENDING→FAILED，迟到 409 `AI_RESULT_DISCARDED` |
 | T23 | `AC-G4` | 整场复核校验与统一发布成绩 | 王麒博（grading） | `feature/issue-<待建>-grading-publish` | T22 | 状态机 + 并发（事务原子） | 仅 Paper `CLOSED` + 至少 1 份已交卷 + 全部逐题确认可发布；未满足分别 409；P 表唯一 `paper_id`；重复发布 200 原 `publishedAt`；事务失败全回滚；`finalScore` 由 `reviewed_score` 汇总 |
 | T24 | `AC-G5` | 学生本人查分与访问隔离（`GET /api/v1/my/grades/{paperId}`，路径待冻结） | 王麒博（grading） | `feature/issue-<待建>-grading-score-view` | T23 | 状态机 + 越权隔离 | 发布前 403 `SCORE_NOT_PUBLISHED`；发布后仅本人可见确认分、意见与总分；不含 AI 分、理由、评分点、参考答案及审计字段；失效 JWT 401；越权 403 `FORBIDDEN` |
+
+### 2.1 任务状态回填（2027-01-02，第 15 周封版）
+
+| 任务 | Issue | 状态 | 说明 |
+| --- | --- | --- | --- |
+| T13 | #109 | Done（PR #111） | 迁移执行记录与回滚验证已合并 |
+| T14 | #110 | Done（PR #112） | qbank 内部端口四端口 + 16 个单测已合并 |
+| T15–T16 | 待建 | Backlog（未开始） | 快照一致性校验、发布考试；未实现 |
+| T17–T19 | 待建 | Backlog（未开始） | 进入考试、手动交卷、自动交卷；未实现 |
+| T20–T24 | 待建 | Backlog（未开始） | AI 初评、降级、复核、发布成绩、查分；未实现 |
+
+> 本表为第 15 周封版状态回填；T15–T24 未实现，已在 `docs/review/project-freeze.md` 封版范围说明中登记，不冒充通过。MVP1 未实现的 T4–T12 对应 Issue #41（已关闭）与 #43–#50（标注 `deferred`）。
 
 ## 3. 依赖与关键路径
 
