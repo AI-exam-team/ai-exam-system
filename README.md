@@ -2,9 +2,9 @@
 
 上海师范大学软件工程课程项目。面向高校课程场景的 AI 辅助主观题考试系统：教师建题组卷并发布考试，学生在线上作答，系统调用大模型完成主观题初评，教师进行最终复核。
 
-## 当前项目状态（2026-12-03）
+## 当前项目状态（2027-01-02）
 
-需求、模块规格、架构决策、技术探针与 MVP1 任务计划已归档；第 10 周进入冲刺线，T1（建库建表，#39 / PR #71）与 T2（登录与 JWT，#42 / PR #75）已合并，其余 T3–T12 按计划解锁。`src/` 已有最小 Spring Boot 工程与 JWT 鉴权实现。
+第 15 周封版准备中，封版范围、已知问题与变更审批规则见 [`docs/review/project-freeze.md`](./docs/review/project-freeze.md)。已合并进 `main`：T1（建库建表，#39 / PR #71）、T2（登录与 JWT，#42 / PR #75）、T3（题目与评分点录入、校验、激活、列表，#40 / PR #102）、T13 迁移执行记录（#109 / PR #111）、T14 qbank 内部接口四端口与单测（#110 / PR #112），另含 CI（PR #74）与 P0 JDBC 地基（PR #80）。未实现：T4 组卷（PR #87 已关闭未合并）、T5–T12、T15–T24；无前端页面与部署地址。MVP2 全链路未打通，集成与回归记录见 [`docs/review/mvp2-integration-regression.md`](./docs/review/mvp2-integration-regression.md) 与 [`docs/review/mvp2-regression-evidence.md`](./docs/review/mvp2-regression-evidence.md)。
 
 接口与阅卷方案已定稿：grading 契约 v0.3 与 `spec/openapi.yaml` 已冻结，ADR-003 已接受（2026-12-03）；SP-01 实测证据已随 PR #52 合入（子集 schema，完整 schema 待 C-04 复测）。SP-02、SP-03、SP-04 的探针结论已记录在各自 README 与 `docs/spike/plan.md`。
 
@@ -19,8 +19,8 @@
 ├── spec/                         # 需求与规格说明（SRS、各模块 spec）
 ├── adr/                          # 架构决策记录（Architecture Decision Records）
 ├── plans/                        # 迭代计划、技术方案与实施计划
-├── src/                          # 业务实现尚未开始；目前只有占位文件
-├── tests/                        # 自动化测试实现尚未开始；目前只有占位文件
+├── src/                          # 后端实现（已合并 T1/T2/T3/T14；T3/T14 相关 Bean 仅 dev/demo profile 启用）
+├── tests/                        # 占位目录（自动化测试实现位于 src/test/java）
 ├── docs/
 │   ├── spike/                    # 技术探针（技术预研）记录
 │   ├── reference/                # 原始资料归档（课程资料、外部参考）
@@ -112,10 +112,9 @@
 
 当前待办与决策入口：
 
-- MVP1 任务及状态：[`plans/mvp1-plan.md`](./plans/mvp1-plan.md)；当前 12 项任务均为 Backlog。
+- MVP1 任务及状态：[`plans/mvp1-plan.md`](./plans/mvp1-plan.md)（T1/T2/T3 已 Done，其余 Backlog）；MVP2 见 [`plans/mvp2-plan.md`](./plans/mvp2-plan.md)（T13/T14 已 Done，T15–T24 未开始）。
 - AI 阅卷实测与决策：[`PR #52`](https://github.com/AI-exam-team/ai-exam-system/pull/52) 和 [`ADR-003`](./adr/ADR-003-grading-ai-invocation-and-idempotency.md)。
 - 协作配置：`.github/CODEOWNERS` 的前端 owner 仍待小组确认；分支保护与 CI 门禁需要在 GitHub 仓库设置中核实并落实。
 - 第 6 周验收与空 PR 演练文档是历史记录，不代表当前阶段或远端状态。
 
 团队协作细节见 [`docs/team-guide.md`](./docs/team-guide.md)。
- main
